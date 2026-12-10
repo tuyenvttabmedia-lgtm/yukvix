@@ -27,8 +27,9 @@ export class FinalizeStep extends BasePipelineStep {
     let vipKey = completedJobRow[0]?.vipZipKey ?? ctx.checkpoint.vipZipKey ?? null;
     let vipSize = completedJobRow[0]?.vipZipSize ?? null;
 
-    // Last-chance VIP copy before staging archive is deleted (UAT BUG-001).
-    if (!vipKey && ctx.sourceArchiveKey) {
+    // VIP zip copies are disabled by default (VIP_ZIP_MODE=off) to avoid doubling Wasabi storage.
+    const vipZipMode = (ctx.importProfile?.vipZipMode || process.env.VIP_ZIP_MODE || "off").toLowerCase();
+    if (vipZipMode !== "off" && !vipKey && ctx.sourceArchiveKey) {
       try {
         const sourceHead = await headObject(ctx.sourceArchiveKey);
         vipKey = `vip-zips/${ctx.albumSlug}/VIP_${ctx.albumSlug}.zip`;
@@ -53,8 +54,11 @@ export class FinalizeStep extends BasePipelineStep {
       } catch (err) {
         await ctx.log(`VIP ZIP finalize failed: ${(err as Error).message}`);
       }
+    } else if (vipZipMode === "off") {
+      await ctx.log("VIP ZIP skipped (VIP_ZIP_MODE=off)");
     }
 
+    // Always delete staging after success — do not keep a second full ZIP copy.
     const deleteSource = process.env.IMPORT_DELETE_SOURCE_AFTER_SUCCESS !== "false";
     if (deleteSource) {
       await deleteFromStorage(ctx.sourceArchiveKey).catch(() => {});

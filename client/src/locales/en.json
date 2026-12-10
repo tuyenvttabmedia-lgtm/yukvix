@@ -215,6 +215,8 @@
     "viewCount": "{{count}} views",
     "unlockPhotos": "Unlock {{count}} more photos",
     "vipUpsellDesc": "Get VIP access to view all {{total}} photos in this album.",
+    "vipAdFreeTitle": "VIP: ad-free + 4K",
+    "vipAdFreeDesc": "Everyone can browse all {{total}} photos. Upgrade to VIP for no ads and sharp 4K viewing.",
     "verifyEmailTitle": "Verify your email",
     "verifyEmailDesc": "We need to verify your email address before you can download.",
     "sendVerification": "Send verification email",

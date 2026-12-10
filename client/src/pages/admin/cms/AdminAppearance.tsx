@@ -150,6 +150,11 @@ export default function AdminAppearance() {
   // Album defaults
   const [defaultFreePreview, setDefaultFreePreview] = useState(5);
 
+  // Ads (ExoClick / etc.) — shown to non-VIP only
+  const [adsEnabled, setAdsEnabled] = useState(false);
+  const [adsAlbumTopHtml, setAdsAlbumTopHtml] = useState("");
+  const [adsAlbumBottomHtml, setAdsAlbumBottomHtml] = useState("");
+
   // Banners
   const [banners, setBanners] = useState<Banner[]>([]);
 
@@ -167,6 +172,9 @@ export default function AdminAppearance() {
     setBanners(parseBanners(settings["homepage_banners"]));
     setSocials(parseSocials(settings["social_links"]));
     setDefaultFreePreview(Number(settings["default_free_preview_count"]) || 5);
+    setAdsEnabled(settings["ads_enabled"] === "true");
+    setAdsAlbumTopHtml(settings["ads_album_top_html"] || "");
+    setAdsAlbumBottomHtml(settings["ads_album_bottom_html"] || "");
   }, [settings]);
 
   const handleSave = () => {
@@ -181,6 +189,9 @@ export default function AdminAppearance() {
         homepage_banners: JSON.stringify(banners),
         social_links: JSON.stringify(socials),
         default_free_preview_count: String(defaultFreePreview),
+        ads_enabled: adsEnabled ? "true" : "false",
+        ads_album_top_html: adsAlbumTopHtml,
+        ads_album_bottom_html: adsAlbumBottomHtml,
       },
     });
   };
@@ -303,7 +314,7 @@ export default function AdminAppearance() {
           <h2 className="text-sm font-semibold text-foreground mb-1">Album Defaults</h2>
           <p className="text-xs text-muted-foreground mb-4">Default values when creating a new VIP album</p>
           <div className="space-y-2 max-w-xs">
-            <Label htmlFor="default-free-preview">Default Free Preview (number trong photos)</Label>
+            <Label htmlFor="default-free-preview">Default Free Preview (legacy)</Label>
             <input
               id="default-free-preview"
               type="number"
@@ -313,7 +324,55 @@ export default function AdminAppearance() {
               onChange={(e) => setDefaultFreePreview(Math.max(0, Math.min(50, Number(e.target.value))))}
               className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             />
-            <p className="text-xs text-muted-foreground">Number trong free photos regular users can preview before needing VIP. Applied when creating new album.</p>
+            <p className="text-xs text-muted-foreground">Legacy field — albums are now fully viewable; VIP = no ads + 4K.</p>
+          </div>
+        </section>
+
+        {/* -- Ads ------------------------------------------------------------ */}
+        <section className="bg-card border border-border rounded-xl p-5 mb-5">
+          <div className="flex items-center justify-between mb-3">
+            <div>
+              <h2 className="text-sm font-semibold text-foreground">Quảng cáo (non-VIP)</h2>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Dán zone tag ExoClick / mạng adult khác. VIP không thấy ads. Bật CSP đã cho phép domain ExoClick.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setAdsEnabled((v) => !v)}
+              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                adsEnabled ? "bg-primary" : "bg-secondary border border-border"
+              }`}
+              aria-label="Toggle ads"
+            >
+              <span
+                className={`inline-block h-4 w-4 rounded-full bg-white shadow transition-transform ${
+                  adsEnabled ? "translate-x-6" : "translate-x-1"
+                }`}
+              />
+            </button>
+          </div>
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <Label>Album — ads trên lưới ảnh</Label>
+              <Textarea
+                value={adsAlbumTopHtml}
+                onChange={(e) => setAdsAlbumTopHtml(e.target.value)}
+                placeholder="<!-- ExoClick zone tag -->"
+                rows={4}
+                className="font-mono text-xs"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Album — ads dưới lưới ảnh</Label>
+              <Textarea
+                value={adsAlbumBottomHtml}
+                onChange={(e) => setAdsAlbumBottomHtml(e.target.value)}
+                placeholder="<!-- ExoClick zone tag -->"
+                rows={4}
+                className="font-mono text-xs"
+              />
+            </div>
           </div>
         </section>
 

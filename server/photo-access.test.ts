@@ -36,7 +36,7 @@ describe("presentPhotoForClient", () => {
     expect("webpKey" in result).toBe(false);
   });
 
-  it("does not sign locked VIP photos", async () => {
+  it("lets non-VIP view VIP albums at medium quality without 4K", async () => {
     const { presentPhotoForClient } = await import("./photo-access");
     const { getSignedMediaUrl } = await import("./storage-wasabi");
     const result = await presentPhotoForClient(photo, {
@@ -44,24 +44,14 @@ describe("presentPhotoForClient", () => {
       userIsVip: false,
       isAdminUser: false,
     });
-    expect(result.isLocked).toBe(true);
-    expect(result.displayUrl).toBeNull();
-    expect(getSignedMediaUrl).not.toHaveBeenCalled();
-  });
-
-  it("unlocks VIP free-preview photos for guests and non-VIP users", async () => {
-    const { presentPhotoForClient } = await import("./photo-access");
-    const result = await presentPhotoForClient(
-      { ...photo, isFreePreview: true },
-      { albumIsVip: true, userIsVip: false, isAdminUser: false }
-    );
     expect(result.isLocked).toBe(false);
     expect(result.displayUrl).toBe("https://signed.example/full.webp");
-    expect(result.thumbUrl).toBe(photo.thumbUrl);
-    expect(result.originalUrl).toBe("https://signed.example/full.webp");
+    expect(result.originalUrl).toBeNull();
+    expect(getSignedMediaUrl).toHaveBeenCalledWith(photo.mediumKey, 3600);
+    expect(getSignedMediaUrl).not.toHaveBeenCalledWith(photo.webpKey, 3600);
   });
 
-  it("grid presenter skips Wasabi signing and drops full-size URLs", async () => {
+  it("grid presenter shows all thumbs including former VIP-locked photos", async () => {
     const { presentPhotoForGrid, presentPhotosForGrid } = await import("./photo-access");
     const { getSignedMediaUrl } = await import("./storage-wasabi");
     const item = presentPhotoForGrid(photo, {
@@ -78,7 +68,7 @@ describe("presentPhotoForClient", () => {
         [{ ...photo, isFreePreview: false }],
         { albumIsVip: true, userIsVip: false, isAdminUser: false }
       )
-    ).toEqual([]);
+    ).toHaveLength(1);
   });
 
   it("gives VIP viewers a medium lightbox plus a 4K original for zoom", async () => {

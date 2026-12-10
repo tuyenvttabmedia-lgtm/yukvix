@@ -10,7 +10,6 @@ import {
   getPhotoById,
   getPhotosByAlbumId,
   getPhotosByAlbumIdPaginated,
-  getPreviewPhotosForNonVip,
   getProcessingJobStatus,
   setFreePreviewPhotos,
   updateAlbum,
@@ -26,7 +25,6 @@ import {
 import { isAdmin } from "@shared/const";
 import {
   assertAlbumPubliclyReadable,
-  pickVisiblePhotosForNonVip,
   presentPhotosForClient,
   presentPhotosForGrid,
   viewerFlags,
@@ -42,20 +40,7 @@ export const photosRouter = router({
 
       const { userIsVip, isAdminUser } = viewerFlags(ctx.user?.role);
       const access = { albumIsVip: !!album.isVip, userIsVip, isAdminUser };
-
-      if (album.isVip && !userIsVip && !isAdminUser) {
-        const previewItems = await getPreviewPhotosForNonVip(
-          input.albumId,
-          album.freePreviewCount ?? 0
-        );
-        return {
-          items: presentPhotosForGrid(
-            previewItems.map((p) => ({ ...p, isFreePreview: true })),
-            access
-          ),
-        };
-      }
-
+      // Full grid for everyone (ads / VIP no-ads hybrid). Preview lock removed.
       const items = await getPhotosByAlbumId(input.albumId);
       return { items: presentPhotosForGrid(items, access) };
     }),
@@ -72,18 +57,7 @@ export const photosRouter = router({
       const { userIsVip, isAdminUser } = viewerFlags(ctx.user?.role);
       const uniqueIds = Array.from(new Set(input.photoIds));
       const rows = await Promise.all(uniqueIds.map((id) => getPhotoById(id)));
-      let owned = rows.filter((p): p is NonNullable<typeof p> => !!p && p.albumId === input.albumId);
-
-      if (album.isVip && !userIsVip && !isAdminUser) {
-        const preview = await getPreviewPhotosForNonVip(
-          input.albumId,
-          album.freePreviewCount ?? 0
-        );
-        const allowed = new Set(preview.map((p) => p.id));
-        owned = owned
-          .filter((p) => allowed.has(p.id))
-          .map((p) => ({ ...p, isFreePreview: true }));
-      }
+      const owned = rows.filter((p): p is NonNullable<typeof p> => !!p && p.albumId === input.albumId);
 
       const presented = await presentPhotosForClient(owned, {
         albumIsVip: !!album.isVip,
@@ -114,18 +88,6 @@ export const photosRouter = router({
 
       const { userIsVip, isAdminUser } = viewerFlags(ctx.user?.role);
 
-      if (album.isVip && !userIsVip && !isAdminUser) {
-        const previewItems = await getPreviewPhotosForNonVip(
-          input.albumId,
-          album.freePreviewCount ?? 0
-        );
-        const photosWithUrls = await presentPhotosForClient(
-          previewItems.map((p) => ({ ...p, isFreePreview: true })),
-          { albumIsVip: true, userIsVip: false, isAdminUser: false }
-        );
-        return { items: photosWithUrls, nextCursor: null };
-      }
-
       const { items, nextCursor } = await getPhotosByAlbumIdPaginated(
         input.albumId,
         input.cursor,
@@ -151,15 +113,7 @@ export const photosRouter = router({
       const allPhotos = await getPhotosByAlbumId(input.albumId);
       const { userIsVip, isAdminUser } = viewerFlags(ctx.user?.role);
 
-      const visible =
-        album.isVip && !userIsVip && !isAdminUser
-          ? pickVisiblePhotosForNonVip(allPhotos, album.freePreviewCount ?? 0).map((p) => ({
-              ...p,
-              isFreePreview: true,
-            }))
-          : allPhotos;
-
-      return presentPhotosForClient(visible, {
+      return presentPhotosForClient(allPhotos, {
         albumIsVip: !!album.isVip,
         userIsVip,
         isAdminUser,
@@ -177,14 +131,11 @@ export const photosRouter = router({
       assertAlbumPubliclyReadable(album, ctx.user.role);
 
       const { userIsVip } = viewerFlags(ctx.user.role);
-      if (album.isVip && !userIsVip) {
-        const allowed = await getPreviewPhotosForNonVip(album.id, album.freePreviewCount ?? 0);
-        if (!allowed.some((p) => p.id === photo.id)) {
-          throw new TRPCError({ code: "FORBIDDEN", message: "VIP membership required" });
-        }
-      }
-
-      const key = photo.mediumKey || photo.webpKey || photo.originalKey;
+      // Full album view for everyone; 4K webp remains VIP-only via signedVariants/presentPhoto.
+      const key =
+        userIsVip || isAdmin(ctx.user.role)
+          ? photo.webpKey || photo.mediumKey || photo.originalKey
+          : photo.mediumKey || photo.webpKey || photo.originalKey;
       if (!key) throw new TRPCError({ code: "NOT_FOUND", message: "Photo file not found" });
       const signedUrl = await getSignedMediaUrl(key, 3600);
       return { url: signedUrl, expiresIn: 3600 };

@@ -2,8 +2,9 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import AlbumCard from "@/components/AlbumCard";
 import { trpc } from "@/lib/trpc";
 import SeoHead, { buildImageGallerySchema, buildBreadcrumbSchema } from "@/components/SeoHead";
-import { Bookmark, BookmarkCheck, Crown, Download, Eye, ImageIcon, Lock, Loader2, Share2, Tag } from "lucide-react";
+import { Bookmark, BookmarkCheck, Crown, Eye, ImageIcon, Share2, Tag } from "lucide-react";
 import PhotoSwipeViewer, { PhotoSwipeStyles, type PhotoSwipeItem } from "@/components/PhotoSwipeViewer";
+import AdSlot from "@/components/AdSlot";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -27,26 +28,14 @@ export default function AlbumDetail({ params }: AlbumDetailProps) {
   const variantCacheRef = useRef<Map<number, { displayUrl: string; originalUrl?: string | null; width?: number | null; height?: number | null }>>(new Map());
 
   const isVip = user?.role === "vip" || user?.role === "admin" || user?.role === "super_admin";
-  const [zipLoading, setZipLoading] = useState(false);
   const utils = trpc.useUtils();
+  const { data: siteSettings } = trpc.cms.getPublicSettings.useQuery();
 
   // --- Album metadata (no photos) ----------------------------------------------
   const { data, isLoading, error } = trpc.albums.bySlug.useQuery(
     { slug: params.slug },
     { enabled: !!params.slug }
   );
-
-  const getZipUrl = trpc.downloads.getZipUrl.useMutation({
-    onSuccess: (res) => {
-      window.open(res.zipUrl, "_blank");
-      toast.success(t("album.zipStarted"));
-      setZipLoading(false);
-    },
-    onError: (e) => {
-      setZipLoading(false);
-      toast.error(e.message);
-    },
-  });
 
   const { data: relatedAlbums } = trpc.albums.related.useQuery(
     { albumId: data?.album?.id ?? 0, limit: 6 },
@@ -197,7 +186,8 @@ export default function AlbumDetail({ params }: AlbumDetailProps) {
     );
   }
 
-  const { album, tags, lockedCount, isVipLocked, totalPhotos, creatorName, creatorSlug } = data;
+  const { album, tags, isVipLocked, totalPhotos, creatorName, creatorSlug } = data;
+  const showAds = !isVip && siteSettings?.["ads_enabled"] === "true";
   const person = album.cosplayer || creatorName || null;
 
   const baseUrl = typeof window !== "undefined" ? window.location.origin : "";
@@ -321,9 +311,6 @@ export default function AlbumDetail({ params }: AlbumDetailProps) {
               <span className="flex items-center gap-1.5">
                 <ImageIcon className="w-4 h-4" />
                 {t("album.photoCount", { count: totalPhotos })}
-                {isVipLocked && (
-                  <span className="text-primary">({t("album.freePreview", { count: data.previewCount ?? allPhotos.length })})</span>
-                )}
               </span>
               <span className="flex items-center gap-1.5">
                 <Eye className="w-4 h-4" />
@@ -372,31 +359,17 @@ export default function AlbumDetail({ params }: AlbumDetailProps) {
                 {bookmarked ? t("album.saved") : t("album.save")}
               </Button>
             )}
-            {/* ZIP Download — VIP only */}
-            {isVip ? (
-              <Button
-                size="sm"
-                onClick={() => {
-                  setZipLoading(true);
-                  getZipUrl.mutate({ albumId: album.id });
-                }}
-                disabled={zipLoading}
-                className="bg-primary hover:bg-primary/90"
-                title={album.zipKey || album.zipUrl ? `ZIP ready${album.zipSize ? ` (${(album.zipSize / 1024 / 1024).toFixed(1)} MB)` : ''}` : 'ZIP will be generated on first download'}
-              >
-                {zipLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
-                {zipLoading ? t("album.preparingZip") : (album.zipKey || album.zipUrl) ? `${t("album.downloadZip")}${album.zipSize ? ` (${(album.zipSize / 1024 / 1024).toFixed(1)}MB)` : ''}` : t("album.downloadZip")}
-              </Button>
-            ) : album.isVip ? (
-              <Button size="sm" variant="outline" onClick={() => window.location.href = "/vip"} className="border-primary/50 text-primary hover:bg-primary/10">
-                <Crown className="w-4 h-4 mr-2" />
-                {t("album.vipToDownload")}
-              </Button>
-            ) : null}
           </div>
         </div>
 
-        {/* Photo Grid — thumbs only; browser lazy-loads below the fold */}
+        {showAds && (
+          <AdSlot
+            className="mb-6"
+            html={siteSettings?.["ads_album_top_html"]}
+          />
+        )}
+
+        {/* Photo Grid — full album for everyone; VIP = no ads + 4K */}
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 md:gap-3">
           {photosLoading && allPhotos.length === 0 &&
             Array.from({ length: 10 }).map((_, i) => (
@@ -426,36 +399,16 @@ export default function AlbumDetail({ params }: AlbumDetailProps) {
           {gridShown < allPhotos.length && (
             <div ref={sentinelRef} className="col-span-full h-8" aria-hidden="true" />
           )}
-
-          {isVipLocked &&
-            Array.from({ length: Math.min(lockedCount, 8) }).map((_, i) => {
-              const previewUrl = allPhotos[i % Math.max(allPhotos.length, 1)]?.thumbUrl || "";
-              return (
-                <div
-                  key={`locked-${i}`}
-                  className="relative aspect-square overflow-hidden rounded-lg bg-muted border border-border/50 group"
-                  style={{
-                    contentVisibility: "auto",
-                    containIntrinsicSize: "240px 240px",
-                    backgroundImage: previewUrl ? `url(${previewUrl})` : undefined,
-                    backgroundSize: "cover",
-                    backgroundPosition: "center",
-                    filter: previewUrl ? undefined : undefined,
-                  }}
-                >
-                  <div className="absolute inset-0 bg-black/40 backdrop-blur-md" />
-                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-2">
-                    <div className="w-10 h-10 rounded-full bg-black/50 backdrop-blur-sm flex items-center justify-center">
-                      <Lock className="w-5 h-5 text-primary" />
-                    </div>
-                    <span className="text-xs font-semibold text-white drop-shadow-lg bg-black/40 px-2 py-0.5 rounded-full">VIP Only</span>
-                  </div>
-                </div>
-              );
-            })}
         </div>
 
-        {/* VIP Upsell */}
+        {showAds && (
+          <AdSlot
+            className="mt-6"
+            html={siteSettings?.["ads_album_bottom_html"]}
+          />
+        )}
+
+        {/* VIP upsell: ad-free + 4K (photos are already visible) */}
         {isVipLocked && (
           <div
             className="mt-8 rounded-2xl p-8 text-center"
@@ -469,10 +422,10 @@ export default function AlbumDetail({ params }: AlbumDetailProps) {
               className="text-xl font-bold text-foreground mb-2"
               style={{ fontFamily: "'Playfair Display', serif" }}
             >
-              {t("album.unlockPhotos", { count: lockedCount })}
+              {t("album.vipAdFreeTitle")}
             </h3>
             <p className="text-muted-foreground mb-6 max-w-md mx-auto">
-              {t("album.vipUpsellDesc", { total: totalPhotos })}
+              {t("album.vipAdFreeDesc", { total: totalPhotos })}
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
               <Link href="/vip">

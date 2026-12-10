@@ -244,6 +244,8 @@
     "viewCount": "{{count}}回閲覧",
     "unlockPhotos": "さらに{{count}}枚の写真をアンロック",
     "vipUpsellDesc": "VIPメンバーシップで、このアルバムの全{{total}}枚の写真をご覧いただけます。",
+    "vipAdFreeTitle": "VIP：広告なし＋4K",
+    "vipAdFreeDesc": "{{total}}枚すべて閲覧できます。VIPなら広告なし＆4K表示。",
     "verifyEmailTitle": "メールアドレスを確認してください",
     "verifyEmailDesc": "ダウンロード前にメールアドレスの確認が必要です。",
     "sendVerification": "確認メールを送信",

@@ -103,6 +103,13 @@ export const downloadsRouter = router({
   getZipUrl: protectedProcedure
     .input(z.object({ albumId: z.number() }))
     .mutation(async ({ input, ctx }) => {
+      const { isAlbumZipDownloadEnabled } = await import("../import/import-profile");
+      if (!isAlbumZipDownloadEnabled()) {
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message: "Album ZIP download is disabled",
+        });
+      }
       if (!isVipUser(ctx.user.role)) {
         throw new TRPCError({ code: "FORBIDDEN", message: "VIP membership required to download" });
       }

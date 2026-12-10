@@ -471,6 +471,18 @@ export const cmsRouter = router({
       invalidateSettingsCache();
       return { success: true };
     }),
+
+  // -- Admin: purge vip-zips / zips / download-zips (cost cut) -----------------
+  purgeDownloadZips: adminProcedure
+    .input(z.object({
+      dryRun: z.boolean().default(true),
+      maxKeys: z.number().int().min(1).max(20000).default(5000),
+    }))
+    .mutation(async ({ input }) => {
+      const { purgeDownloadZipObjects } = await import("../import/wasabi-zip-purge");
+      return purgeDownloadZipObjects({ dryRun: input.dryRun, maxKeys: input.maxKeys });
+    }),
+
   // -- Admin: delete category ------------------------------------------------------------------------------
   deleteCategory: adminProcedure
     .input(z.object({ id: z.number().int() }))

@@ -244,6 +244,8 @@
     "viewCount": "{{count}} 次瀏覽",
     "unlockPhotos": "解鎖更多 {{count}} 張照片",
     "vipUpsellDesc": "升級 VIP 會員，查看此相冊全部 {{total}} 張照片。",
+    "vipAdFreeTitle": "VIP：無廣告 + 4K",
+    "vipAdFreeDesc": "全部 {{total}} 張照片均可瀏覽。升級 VIP 可去廣告並觀看 4K。",
     "verifyEmailTitle": "驗證您的電子郵件",
     "verifyEmailDesc": "下載前需要驗證您的電子郵件地址。",
     "sendVerification": "發送驗證電子郵件",

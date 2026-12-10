@@ -263,6 +263,8 @@
     "viewCount": "{{count}} lượt xem",
     "unlockPhotos": "Mở khóa thêm {{count}} ảnh",
     "vipUpsellDesc": "Nâng cấp VIP để xem toàn bộ {{total}} ảnh trong album này.",
+    "vipAdFreeTitle": "VIP: không quảng cáo + 4K",
+    "vipAdFreeDesc": "Ai cũng xem được cả {{total}} ảnh. Nâng VIP để bỏ ads và xem 4K sắc nét.",
     "verifyEmailTitle": "Xác minh email của bạn",
     "verifyEmailDesc": "Chúng tôi cần xác minh địa chỉ email của bạn trước khi tải.",
     "sendVerification": "Gửi email xác minh",

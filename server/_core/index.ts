@@ -101,12 +101,30 @@ async function startServer() {
     contentSecurityPolicy: process.env.NODE_ENV === "production" ? {
       directives: {
         defaultSrc: ["'self'"],
-        scriptSrc: ["'self'", "'unsafe-inline'", "https://www.googletagmanager.com"],
+        scriptSrc: [
+          "'self'",
+          "'unsafe-inline'",
+          "https://www.googletagmanager.com",
+          // Adult ad networks (ExoClick / common CDNs) — paste tags in Admin → Appearance
+          "https://a.exoclick.com",
+          "https://ads.exoclick.com",
+          "https://cdn.exoclick.com",
+          "https://syndication.exoclick.com",
+          "https://www.googletagservices.com",
+          "https://securepubads.g.doubleclick.net",
+        ],
         styleSrc: ["'self'", "'unsafe-inline'"],
         fontSrc: ["'self'"],
         imgSrc: ["'self'", "data:", "blob:", "https:"],
         connectSrc: ["'self'", "https:", "wss:"],
-        frameSrc: ["'none'"],
+        frameSrc: [
+          "'self'",
+          "https://a.exoclick.com",
+          "https://ads.exoclick.com",
+          "https://syndication.exoclick.com",
+          "https://s.magsrv.com",
+          "https://a.magsrv.com",
+        ],
         objectSrc: ["'none'"],
         upgradeInsecureRequests: [],
       },

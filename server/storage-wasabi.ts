@@ -16,7 +16,9 @@ import {
   CopyObjectCommand,
   CreateMultipartUploadCommand,
   DeleteObjectCommand,
+  DeleteObjectsCommand,
   GetObjectCommand,
+  ListObjectsV2Command,
   ListPartsCommand,
   PutObjectCommand,
   S3Client,
@@ -370,6 +372,57 @@ export async function deleteFromStorage(key: string): Promise<void> {
   const client = getS3Client();
   console.log(`[Wasabi] deleteFromStorage: key=${key}`);
   await client.send(new DeleteObjectCommand({ Bucket: WASABI_BUCKET, Key: key }));
+}
+
+/** List object keys under a prefix (paginated). */
+export async function listStorageKeysByPrefix(
+  prefix: string,
+  opts?: { maxKeys?: number }
+): Promise<{ keys: string[]; truncated: boolean }> {
+  if (!hasWasabi) return { keys: [], truncated: false };
+  const client = getS3Client();
+  const maxKeys = opts?.maxKeys ?? 1000;
+  const out: string[] = [];
+  let token: string | undefined;
+  let truncated = false;
+  do {
+    const res = await client.send(
+      new ListObjectsV2Command({
+        Bucket: WASABI_BUCKET,
+        Prefix: prefix,
+        ContinuationToken: token,
+        MaxKeys: Math.min(1000, maxKeys - out.length),
+      })
+    );
+    for (const obj of res.Contents || []) {
+      if (obj.Key) out.push(obj.Key);
+    }
+    truncated = !!res.IsTruncated;
+    token = res.NextContinuationToken;
+    if (out.length >= maxKeys) break;
+  } while (token && out.length < maxKeys);
+  return { keys: out, truncated: truncated || out.length >= maxKeys };
+}
+
+/** Batch-delete keys (max 1000 per S3 call). Returns deleted count. */
+export async function deleteStorageKeys(keys: string[]): Promise<number> {
+  if (!hasWasabi || keys.length === 0) return 0;
+  const client = getS3Client();
+  let deleted = 0;
+  for (let i = 0; i < keys.length; i += 1000) {
+    const chunk = keys.slice(i, i + 1000);
+    const res = await client.send(
+      new DeleteObjectsCommand({
+        Bucket: WASABI_BUCKET,
+        Delete: {
+          Objects: chunk.map((Key) => ({ Key })),
+          Quiet: true,
+        },
+      })
+    );
+    deleted += chunk.length - (res.Errors?.length || 0);
+  }
+  return deleted;
 }
 
 /**

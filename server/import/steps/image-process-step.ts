@@ -30,8 +30,19 @@ export class ImageProcessStep extends BasePipelineStep {
     const albumSlug = ctx.albumSlug;
     await ensureProcessedDirs(ctx.processedDir);
 
-    const vipMode = ctx.importProfile?.vipZipMode ?? process.env.VIP_ZIP_MODE ?? "copy";
-    const vipEnabled = ctx.importProfile?.vip !== false;
+    const vipMode =
+      ctx.importProfile?.vipZipMode ??
+      (process.env.VIP_ZIP_MODE as "off" | "copy" | "regenerate" | undefined) ??
+      "off";
+    const vipEnabled = ctx.importProfile?.vip !== false && vipMode !== "off";
+
+    if (!vipEnabled && !ctx.checkpoint.vipZipKey) {
+      await db
+        .update(zipImportJobs)
+        .set({ vipZipStatus: "skipped", updatedAt: new Date() })
+        .where(eq(zipImportJobs.id, ctx.jobId));
+      await ctx.log(`VIP ZIP skipped (mode=${vipMode})`);
+    }
 
     if (vipEnabled && !ctx.checkpoint.vipZipKey) {
       await db

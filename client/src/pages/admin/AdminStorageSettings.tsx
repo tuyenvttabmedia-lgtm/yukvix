@@ -86,6 +86,7 @@ export default function AdminStorageSettings() {
     onSuccess: () => { toast.success("Watermark settings saved"); refetchWm(); },
     onError: (err) => { toast.error(err.message || "Failed to save"); },
   });
+  const purgeZips = trpc.cms.purgeDownloadZips.useMutation();
   type WmPosition = "southeast" | "southwest" | "northeast" | "northwest" | "center";
   const [wm, setWm] = useState<{ enabled: boolean; key: string; opacity: number; position: WmPosition }>(
     { enabled: false, key: "", opacity: 0.4, position: "southeast" }
@@ -356,6 +357,52 @@ export default function AdminStorageSettings() {
             {saveWmMutation.isPending ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
             Save Watermark
           </Button>
+        </div>
+
+        {/* -- Purge download ZIPs (vip-zips / zips) -- */}
+        <div className="rounded-xl border border-amber-500/30 bg-card p-5 space-y-3">
+          <h2 className="text-lg font-semibold">Dọn ZIP download trên Wasabi</h2>
+          <p className="text-sm text-muted-foreground">
+            Xóa prefix <code className="text-xs">vip-zips/</code>, <code className="text-xs">zips/</code>,{" "}
+            <code className="text-xs">download-zips/</code> để giảm Active Storage. Object đã xóa vẫn bị Wasabi
+            tính Deleted Storage tới hết min retention (30/90 ngày). Ảnh album (<code className="text-xs">albums/</code>) không bị đụng.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={purgeZips.isPending}
+              onClick={() =>
+                purgeZips.mutate(
+                  { dryRun: true, maxKeys: 5000 },
+                  {
+                    onSuccess: (r) => toast.message(r.message),
+                    onError: (e) => toast.error(e.message),
+                  }
+                )
+              }
+            >
+              {purgeZips.isPending ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : null}
+              Dry-run (liệt kê)
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={purgeZips.isPending}
+              onClick={() => {
+                if (!window.confirm("Xóa thật các ZIP download trên Wasabi? (có thể chạy nhiều lần nếu còn truncated)")) return;
+                purgeZips.mutate(
+                  { dryRun: false, maxKeys: 5000 },
+                  {
+                    onSuccess: (r) => toast.success(r.message),
+                    onError: (e) => toast.error(e.message),
+                  }
+                );
+              }}
+            >
+              Xóa ZIP (tối đa 5000/lần)
+            </Button>
+          </div>
         </div>
       </div>
         )}]}

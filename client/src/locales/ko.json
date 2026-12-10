@@ -244,6 +244,8 @@
     "viewCount": "조회수 {{count}}",
     "unlockPhotos": "사진 {{count}}장 더 보기",
     "vipUpsellDesc": "VIP 멤버십으로 이 앨범의 전체 {{total}}장 사진을 모두 감상하세요.",
+    "vipAdFreeTitle": "VIP: 광고 없음 + 4K",
+    "vipAdFreeDesc": "{{total}}장 모두 볼 수 있습니다. VIP는 광고 없이 4K로 감상하세요.",
     "verifyEmailTitle": "이메일 주소 인증",
     "verifyEmailDesc": "다운로드 전에 이메일 주소 인증이 필요합니다.",
     "sendVerification": "인증 이메일 발송",

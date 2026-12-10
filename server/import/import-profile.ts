@@ -1,7 +1,8 @@
 /** Import Profile snapshot schema version. */
 export const IMPORT_PROFILE_VERSION = "1.0.0";
 
-export type VipZipMode = "copy" | "regenerate";
+/** "off" = do not create vip-zips (recommended; downloads disabled). */
+export type VipZipMode = "off" | "copy" | "regenerate";
 
 export interface ImportProfileSnapshot {
   profileVersion: string;
@@ -22,10 +23,21 @@ export interface BuildImportProfileInput {
   profile?: string;
 }
 
+export function resolveVipZipMode(raw?: string | null): VipZipMode {
+  const mode = (raw || process.env.VIP_ZIP_MODE || "off").toLowerCase();
+  if (mode === "copy" || mode === "regenerate") return mode;
+  return "off";
+}
+
+/** Public album ZIP download (VIP button). Default off to avoid Wasabi vip-zips cost. */
+export function isAlbumZipDownloadEnabled(): boolean {
+  return process.env.ALBUM_ZIP_DOWNLOAD_ENABLED === "true";
+}
+
 export function buildImportProfileSnapshot(
   input: BuildImportProfileInput = {}
 ): ImportProfileSnapshot {
-  const vipZipMode = (process.env.VIP_ZIP_MODE || "copy") as VipZipMode;
+  const vipZipMode = resolveVipZipMode();
 
   return {
     profileVersion: IMPORT_PROFILE_VERSION,
@@ -35,7 +47,7 @@ export function buildImportProfileSnapshot(
     preview: input.freePreviewCount ?? 10,
     seo: "gemini",
     watermark: false,
-    vipZipMode: vipZipMode === "regenerate" ? "regenerate" : "copy",
+    vipZipMode,
     zipImportV2: true,
   };
 }
@@ -54,13 +66,15 @@ export function isZipImportV2Enabled(profile: ImportProfileSnapshot | null): boo
   return process.env.ZIP_IMPORT_V2 === "true";
 }
 
-/** Batch auto-publish: only after pipeline completes with photos (+ VIP zip when album is VIP). */
+/** Batch auto-publish: photos ready; VIP zip only required when vipZipMode is copy/regenerate. */
 export function shouldAutoPublishAfterImport(
   profile: ImportProfileSnapshot | null,
   opts: { photoCount: number; vipZipReady: boolean; isVipAlbum: boolean }
 ): boolean {
   if (profile?.publish !== "published") return false;
   if (opts.photoCount <= 0) return false;
-  if (opts.isVipAlbum && !opts.vipZipReady) return false;
+  const zipMode = resolveVipZipMode(profile?.vipZipMode);
+  const zipRequired = zipMode !== "off" && isAlbumZipDownloadEnabled();
+  if (opts.isVipAlbum && zipRequired && !opts.vipZipReady) return false;
   return true;
 }

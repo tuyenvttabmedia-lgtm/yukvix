@@ -359,7 +359,7 @@ describe("albums.bySlug — VIP protection", () => {
     createdAt: new Date(), updatedAt: new Date(),
   };
 
-  it("does not hydrate photo rows; non-VIP gets locked counts", async () => {
+  it("does not hydrate photo rows; non-VIP still gets upsell flag but full previewCount", async () => {
     const {
       getAlbumBySlug,
       getPhotosByAlbumId,
@@ -380,9 +380,9 @@ describe("albums.bySlug — VIP protection", () => {
 
     expect(getPhotosByAlbumId).not.toHaveBeenCalled();
     expect(result.photos).toEqual([]);
-    expect(result.previewCount).toBe(2);
+    expect(result.previewCount).toBe(5);
     expect(result.isVipLocked).toBe(true);
-    expect(result.lockedCount).toBe(3);
+    expect(result.lockedCount).toBe(0);
     expect(result.totalPhotos).toBe(5);
   });
 
@@ -416,7 +416,7 @@ describe("albums.bySlug — VIP protection", () => {
     expect(result.previewCount).toBe(5);
   });
 
-  it("falls back to album.freePreviewCount when isFreePreview flags are missing", async () => {
+  it("guest and non-VIP see full album counts with VIP upsell flag", async () => {
     const { getAlbumBySlug, countPhotosByAlbumId, getTagsByAlbumId, incrementAlbumView } = await import("./db");
 
     vi.mocked(getAlbumBySlug).mockResolvedValue(mockAlbum);
@@ -432,16 +432,16 @@ describe("albums.bySlug — VIP protection", () => {
 
     const guest = await appRouter.createCaller(anonCtx).albums.bySlug({ slug: "vip-album" });
     expect(guest.isVipLocked).toBe(true);
-    expect(guest.previewCount).toBe(2);
-    expect(guest.lockedCount).toBe(48);
+    expect(guest.previewCount).toBe(50);
+    expect(guest.lockedCount).toBe(0);
 
     const loggedInNonVip = await appRouter.createCaller(makeUserCtx()).albums.bySlug({ slug: "vip-album" });
     expect(loggedInNonVip.isVipLocked).toBe(true);
-    expect(loggedInNonVip.previewCount).toBe(2);
-    expect(loggedInNonVip.lockedCount).toBe(48);
+    expect(loggedInNonVip.previewCount).toBe(50);
+    expect(loggedInNonVip.lockedCount).toBe(0);
   });
 
-  it("unauthenticated user is VIP-locked", async () => {
+  it("unauthenticated user gets VIP upsell but no locked photo count", async () => {
     const { getAlbumBySlug, countPhotosByAlbumId, getTagsByAlbumId, incrementAlbumView } = await import("./db");
 
     vi.mocked(getAlbumBySlug).mockResolvedValue(mockAlbum);
@@ -459,7 +459,7 @@ describe("albums.bySlug — VIP protection", () => {
     const result = await caller.albums.bySlug({ slug: "vip-album" });
 
     expect(result.isVipLocked).toBe(true);
-    expect(result.lockedCount).toBe(3);
-    expect(result.previewCount).toBe(2);
+    expect(result.lockedCount).toBe(0);
+    expect(result.previewCount).toBe(5);
   });
 });

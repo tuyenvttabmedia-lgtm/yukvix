@@ -108,34 +108,9 @@ export async function presentPhotoForClient(
     };
   }
 
-  if (!albumIsVip) {
-    return {
-      id: photo.id,
-      albumId: photo.albumId,
-      width: photo.width,
-      height: photo.height,
-      sortOrder: photo.sortOrder,
-      isFreePreview: photo.isFreePreview,
-      filename: photo.filename,
-      altText: photo.altText,
-      thumbUrl: rewritePublicMediaUrl(photo.thumbUrl),
-      displayUrl: await signedDisplayUrl(photo),
-      originalUrl: await signedOriginalUrl(photo),
-      isLocked: false,
-    };
-  }
-
-  const canSeeFull = userIsVip || isAdminUser;
-  const canSeePreview = !!photo.isFreePreview;
-  if (!canSeeFull && !canSeePreview) {
-    return {
-      id: photo.id,
-      albumId: photo.albumId,
-      isLocked: true,
-      displayUrl: null,
-      thumbUrl: null,
-    };
-  }
+  // Hybrid monetization: everyone can view full albums (medium).
+  // VIP perk = 4K originalUrl (+ no ads on the client).
+  const give4k = userIsVip || isAdminUser || !albumIsVip;
 
   return {
     id: photo.id,
@@ -144,11 +119,11 @@ export async function presentPhotoForClient(
     height: photo.height,
     sortOrder: photo.sortOrder,
     isFreePreview: photo.isFreePreview,
-    filename: undefined,
+    filename: albumIsVip && !userIsVip ? undefined : photo.filename,
     altText: photo.altText,
     thumbUrl: rewritePublicMediaUrl(photo.thumbUrl),
     displayUrl: await signedDisplayUrl(photo),
-    originalUrl: await signedOriginalUrl(photo),
+    originalUrl: give4k ? await signedOriginalUrl(photo) : null,
     isLocked: false,
   };
 }
@@ -177,23 +152,8 @@ export type PhotoGridItem = {
  */
 export function presentPhotoForGrid(
   photo: PhotoLike,
-  opts: { albumIsVip: boolean; userIsVip: boolean; isAdminUser: boolean }
+  _opts: { albumIsVip: boolean; userIsVip: boolean; isAdminUser: boolean }
 ): PhotoGridItem {
-  const { albumIsVip, userIsVip, isAdminUser } = opts;
-  const canSee =
-    isAdminUser || !albumIsVip || userIsVip || !!photo.isFreePreview;
-  if (!canSee) {
-    return {
-      id: photo.id,
-      albumId: photo.albumId,
-      width: null,
-      height: null,
-      sortOrder: photo.sortOrder ?? null,
-      altText: null,
-      thumbUrl: null,
-      isLocked: true,
-    };
-  }
   return {
     id: photo.id,
     albumId: photo.albumId,

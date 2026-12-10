@@ -24,7 +24,7 @@ import {
   upsertTag,
 } from "../db";
 import { albums as albumsTable } from "../../drizzle/schema";
-import { assertAlbumPubliclyReadable, resolveFreePreviewCount, viewerFlags } from "../photo-access";
+import { assertAlbumPubliclyReadable, viewerFlags } from "../photo-access";
 import { isCreatorPubliclyVisible, withRewrittenCover } from "../public-media-url";
 import { isAdmin } from '@shared/const';
 
@@ -73,18 +73,13 @@ export const albumsRouter = router({
       await incrementAlbumView(album.id);
 
       const albumTags = await getTagsByAlbumId(album.id);
-      const { total, preview: flaggedPreview } = await countPhotosByAlbumId(album.id);
-      const preview = resolveFreePreviewCount({
-        albumIsVip: !!album.isVip,
-        flaggedPreviewCount: flaggedPreview,
-        freePreviewCount: album.freePreviewCount ?? 0,
-        total,
-      });
+      const { total } = await countPhotosByAlbumId(album.id);
 
       const { userIsVip, isAdminUser } = viewerFlags(ctx.user?.role);
       const bookmarkedByUser = ctx.user ? await isBookmarked(ctx.user.id, album.id) : false;
+      // isVipLocked = show VIP upsell / ads path (photos are no longer truncated).
       const isVipLocked = !!album.isVip && !userIsVip && !isAdminUser;
-      const lockedCount = isVipLocked ? Math.max(0, total - preview) : 0;
+      const lockedCount = 0;
 
       // Fetch creator info if assigned
       let creatorName: string | null = null;
@@ -104,7 +99,7 @@ export const albumsRouter = router({
       return {
         album: withRewrittenCover({ ...album, cosplayer: displayName ?? album.cosplayer }),
         photos: [],
-        previewCount: isVipLocked ? preview : total,
+        previewCount: total,
         tags: albumTags,
         lockedCount,
         isVipLocked,
