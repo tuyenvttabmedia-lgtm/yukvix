@@ -148,7 +148,7 @@ export const STATIC_ROUTE_META: Record<
   "/vip": {
     path: "/vip",
     title: "VIP Membership — Yukvix",
-    description: "Unlock exclusive high-resolution cosplay galleries with Yukvix VIP membership.",
+    description: "Browse every Yukvix album for free. VIP removes ads and unlocks sharp 4K original viewing.",
     ogType: "website",
   },
   "/search": {
