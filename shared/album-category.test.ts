@@ -14,8 +14,11 @@ describe("detectAlbumCategorySlug", () => {
     expect(detectAlbumCategorySlug("Espacia Korea EXC Vol.069 KANA 桃乃木かな")).toBe("korea");
   });
 
-  it("maps Japanese kana to japan", () => {
-    expect(detectAlbumCategorySlug("Coser Machi馬吉 - ホタルの下着報告です 第一弹")).toBe("japan");
+  it("maps Japanese kana to japan, but Coser+Han+sparse kana stays china", () => {
+    expect(detectAlbumCategorySlug("Fantasy Factory (小丁) - うさぎメイド")).toBe("japan");
+    expect(detectAlbumCategorySlug("Coser 年年Nnian Vol.045 - 护士长の秘密")).toBe("china");
+    // Heavy kana costume title from Chinese coser → still china (Han + Coser)
+    expect(detectAlbumCategorySlug("Coser Machi馬吉 - ホタルの下着報告です 第一弹")).toBe("china");
   });
 
   it("maps Chinese Han / Coser titles to china", () => {

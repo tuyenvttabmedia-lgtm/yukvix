@@ -57,7 +57,13 @@ export function detectAlbumCategorySlug(title: string): AlbumCategorySlug | null
   if (HANGUL.test(t) || KOREA_BRANDS.test(t)) return "korea";
 
   // 5) Japan — kana or JP brands
-  if (HIRAGANA_KATAKANA.test(t) || JAPAN_BRANDS.test(t)) return "japan";
+  // If title also has Chinese Han + Coser/China studio, prefer China
+  // (avoids "护士长の秘密" style mixed titles flipping to Japan on one kana).
+  if (HIRAGANA_KATAKANA.test(t)) {
+    if (HAN.test(t) && (/\bcoser\b/i.test(t) || CHINA_BRANDS.test(t))) return "china";
+    return "japan";
+  }
+  if (JAPAN_BRANDS.test(t)) return "japan";
 
   // 6) China — Chinese studios / Han characters
   if (CHINA_BRANDS.test(t) || HAN.test(t)) return "china";
