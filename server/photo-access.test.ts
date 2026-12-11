@@ -20,7 +20,7 @@ const photo = {
 describe("presentPhotoForClient", () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it("signs the 1200px medium for lightbox instead of 4K webp", async () => {
+  it("signs medium for free viewers and withholds 4K even on free albums", async () => {
     const { presentPhotoForClient } = await import("./photo-access");
     const { getSignedMediaUrl } = await import("./storage-wasabi");
     const result = await presentPhotoForClient(photo, {
@@ -30,9 +30,9 @@ describe("presentPhotoForClient", () => {
     });
     expect(result.displayUrl).toBe("https://signed.example/full.webp");
     expect(result.thumbUrl).toBe(photo.thumbUrl);
-    expect(result.originalUrl).toBe("https://signed.example/full.webp");
+    expect(result.originalUrl).toBeNull();
     expect(getSignedMediaUrl).toHaveBeenCalledWith(photo.mediumKey, 3600);
-    expect(getSignedMediaUrl).toHaveBeenCalledWith(photo.webpKey, 3600);
+    expect(getSignedMediaUrl).not.toHaveBeenCalledWith(photo.webpKey, 3600);
     expect("webpKey" in result).toBe(false);
   });
 
@@ -85,7 +85,7 @@ describe("presentPhotoForClient", () => {
     expect(result.originalUrl).toBe("https://signed.example/full.webp");
   });
 
-  it("derives the 1200px medium key from a library thumb when mediumKey is missing", async () => {
+  it("derives the medium key from a library thumb when mediumKey is missing", async () => {
     const { presentPhotoForClient } = await import("./photo-access");
     const { getSignedMediaUrl } = await import("./storage-wasabi");
     const result = await presentPhotoForClient(
@@ -99,11 +99,12 @@ describe("presentPhotoForClient", () => {
     );
     expect(result.displayUrl).toBe("https://signed.example/full.webp");
     expect(result.thumbUrl).toBe("https://cdn.example/library/thumb/177_Coser-Nnian_thumb.webp");
+    expect(result.originalUrl).toBeNull();
     expect(getSignedMediaUrl).toHaveBeenCalledWith(
       "library/medium/177_Coser-Nnian_medium.webp",
       3600
     );
-    expect(getSignedMediaUrl).toHaveBeenCalledWith(photo.webpKey, 3600);
+    expect(getSignedMediaUrl).not.toHaveBeenCalledWith(photo.webpKey, 3600);
   });
 
   it("does not put a square thumb in displayUrl when no medium or webp can be signed", async () => {

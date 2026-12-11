@@ -108,9 +108,10 @@ export async function presentPhotoForClient(
     };
   }
 
-  // Hybrid monetization: everyone can view full albums (medium).
-  // VIP perk = 4K originalUrl (+ no ads on the client).
-  const give4k = userIsVip || isAdminUser || !albumIsVip;
+  // Hybrid monetization: everyone can view full albums at medium (~1920px).
+  // VIP perk = 4K originalUrl on every album (+ no ads on the client).
+  // Do NOT give 4K on free albums to non-VIP — that erased the VIP quality gap.
+  const give4k = userIsVip || isAdminUser;
 
   return {
     id: photo.id,
