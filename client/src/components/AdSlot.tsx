@@ -1,15 +1,30 @@
 /**
  * Renders admin-configured ad HTML (ExoClick / other networks) for non-VIP viewers.
- * Paste zone tags in Admin → Appearance → Ads. Empty html = nothing rendered.
- *
- * External scripts are loaded in order; inline scripts run after each external
- * onload so AdProvider.serve is not pushed before ad-provider.js is ready.
+ * Supports separate desktop/mobile zone tags so 300×250 never shows on desktop.
  */
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+
+const MOBILE_MQ = "(max-width: 767px)";
 
 interface AdSlotProps {
+  /** Legacy single snippet (used if desktop/mobile not set). */
   html?: string | null;
+  desktopHtml?: string | null;
+  mobileHtml?: string | null;
   className?: string;
+}
+
+function pickSnippet(
+  isMobile: boolean,
+  desktopHtml?: string | null,
+  mobileHtml?: string | null,
+  html?: string | null
+): string {
+  const desktop = (desktopHtml || "").trim();
+  const mobile = (mobileHtml || "").trim();
+  const legacy = (html || "").trim();
+  if (isMobile) return mobile || desktop || legacy;
+  return desktop || legacy;
 }
 
 function runScriptsSequentially(scripts: HTMLScriptElement[]): Promise<void> {
@@ -35,14 +50,41 @@ function runScriptsSequentially(scripts: HTMLScriptElement[]): Promise<void> {
   }, Promise.resolve());
 }
 
-export default function AdSlot({ html, className }: AdSlotProps) {
+function useIsMobile(maxWidthQuery = MOBILE_MQ): boolean {
+  const [isMobile, setIsMobile] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return window.matchMedia(maxWidthQuery).matches;
+  });
+
+  useEffect(() => {
+    const mq = window.matchMedia(maxWidthQuery);
+    const onChange = () => setIsMobile(mq.matches);
+    onChange();
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, [maxWidthQuery]);
+
+  return isMobile;
+}
+
+export default function AdSlot({
+  html,
+  desktopHtml,
+  mobileHtml,
+  className,
+}: AdSlotProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const snippet = (html || "").trim();
+  const isMobile = useIsMobile();
+  const snippet = pickSnippet(isMobile, desktopHtml, mobileHtml, html);
 
   useEffect(() => {
     const el = ref.current;
-    if (!el || !snippet) return;
+    if (!el) return;
     let cancelled = false;
+    if (!snippet) {
+      el.innerHTML = "";
+      return;
+    }
     el.innerHTML = snippet;
     const scripts = Array.from(el.querySelectorAll("script"));
     void runScriptsSequentially(scripts).then(() => {
@@ -59,8 +101,11 @@ export default function AdSlot({ html, className }: AdSlotProps) {
   return (
     <div
       ref={ref}
-      className={`ad-slot flex justify-center overflow-visible min-h-[90px] ${className || ""}`}
+      className={`ad-slot flex justify-center overflow-visible ${
+        isMobile ? "min-h-[100px]" : "min-h-[90px]"
+      } ${className || ""}`}
       data-ad-slot
+      data-ad-viewport={isMobile ? "mobile" : "desktop"}
     />
   );
 }

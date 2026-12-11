@@ -150,10 +150,12 @@ export default function AdminAppearance() {
   // Album defaults
   const [defaultFreePreview, setDefaultFreePreview] = useState(5);
 
-  // Ads (ExoClick / etc.) — shown to non-VIP only
+  // Ads (ExoClick / etc.) — shown to non-VIP only; desktop vs mobile zones separate
   const [adsEnabled, setAdsEnabled] = useState(false);
-  const [adsAlbumTopHtml, setAdsAlbumTopHtml] = useState("");
-  const [adsAlbumBottomHtml, setAdsAlbumBottomHtml] = useState("");
+  const [adsTopDesktop, setAdsTopDesktop] = useState("");
+  const [adsTopMobile, setAdsTopMobile] = useState("");
+  const [adsBottomDesktop, setAdsBottomDesktop] = useState("");
+  const [adsBottomMobile, setAdsBottomMobile] = useState("");
   const [exoVerifyName, setExoVerifyName] = useState("");
   const [exoVerifyContent, setExoVerifyContent] = useState("");
 
@@ -175,8 +177,14 @@ export default function AdminAppearance() {
     setSocials(parseSocials(settings["social_links"]));
     setDefaultFreePreview(Number(settings["default_free_preview_count"]) || 5);
     setAdsEnabled(settings["ads_enabled"] === "true");
-    setAdsAlbumTopHtml(settings["ads_album_top_html"] || "");
-    setAdsAlbumBottomHtml(settings["ads_album_bottom_html"] || "");
+    setAdsTopDesktop(
+      settings["ads_album_top_desktop_html"] || settings["ads_album_top_html"] || ""
+    );
+    setAdsTopMobile(settings["ads_album_top_mobile_html"] || "");
+    setAdsBottomDesktop(settings["ads_album_bottom_desktop_html"] || "");
+    setAdsBottomMobile(
+      settings["ads_album_bottom_mobile_html"] || settings["ads_album_bottom_html"] || ""
+    );
     setExoVerifyName(settings["exoclick_verification_name"] || "");
     setExoVerifyContent(settings["exoclick_verification_content"] || "");
   }, [settings]);
@@ -194,8 +202,13 @@ export default function AdminAppearance() {
         social_links: JSON.stringify(socials),
         default_free_preview_count: String(defaultFreePreview),
         ads_enabled: adsEnabled ? "true" : "false",
-        ads_album_top_html: adsAlbumTopHtml,
-        ads_album_bottom_html: adsAlbumBottomHtml,
+        ads_album_top_desktop_html: adsTopDesktop,
+        ads_album_top_mobile_html: adsTopMobile,
+        ads_album_bottom_desktop_html: adsBottomDesktop,
+        ads_album_bottom_mobile_html: adsBottomMobile,
+        // Legacy keys kept in sync for older clients
+        ads_album_top_html: adsTopDesktop,
+        ads_album_bottom_html: adsBottomMobile,
         exoclick_verification_name: exoVerifyName.trim() || null,
         exoclick_verification_content: exoVerifyContent.trim() || null,
       },
@@ -392,25 +405,51 @@ export default function AdminAppearance() {
                 </code>
               )}
             </div>
-            <div className="space-y-1.5">
-              <Label>Album — ads trên lưới ảnh</Label>
-              <Textarea
-                value={adsAlbumTopHtml}
-                onChange={(e) => setAdsAlbumTopHtml(e.target.value)}
-                placeholder="<!-- ExoClick zone tag -->"
-                rows={4}
-                className="font-mono text-xs"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Album — ads dưới lưới ảnh</Label>
-              <Textarea
-                value={adsAlbumBottomHtml}
-                onChange={(e) => setAdsAlbumBottomHtml(e.target.value)}
-                placeholder="<!-- ExoClick zone tag -->"
-                rows={4}
-                className="font-mono text-xs"
-              />
+            <p className="text-xs text-muted-foreground">
+              Tách zone Desktop (≥768px, ví dụ 728×90 / 900×250) và Mobile (&lt;768px, ví dụ 300×250).
+              Chỉ zone đúng thiết bị được inject — mobile 300×250 sẽ không hiện trên desktop.
+            </p>
+            <div className="grid gap-3 md:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label>Trên lưới — Desktop (728×90)</Label>
+                <Textarea
+                  value={adsTopDesktop}
+                  onChange={(e) => setAdsTopDesktop(e.target.value)}
+                  placeholder="<!-- Banner desktop zone tag -->"
+                  rows={4}
+                  className="font-mono text-xs"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Trên lưới — Mobile (300×250)</Label>
+                <Textarea
+                  value={adsTopMobile}
+                  onChange={(e) => setAdsTopMobile(e.target.value)}
+                  placeholder="<!-- Mobile banner zone tag -->"
+                  rows={4}
+                  className="font-mono text-xs"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Dưới lưới — Desktop (728×90)</Label>
+                <Textarea
+                  value={adsBottomDesktop}
+                  onChange={(e) => setAdsBottomDesktop(e.target.value)}
+                  placeholder="<!-- Banner desktop zone tag -->"
+                  rows={4}
+                  className="font-mono text-xs"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Dưới lưới — Mobile (300×250)</Label>
+                <Textarea
+                  value={adsBottomMobile}
+                  onChange={(e) => setAdsBottomMobile(e.target.value)}
+                  placeholder="<!-- Mobile banner zone tag -->"
+                  rows={4}
+                  className="font-mono text-xs"
+                />
+              </div>
             </div>
           </div>
         </section>

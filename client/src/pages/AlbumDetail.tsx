@@ -379,7 +379,11 @@ export default function AlbumDetail({ params }: AlbumDetailProps) {
         {showAds && (
           <AdSlot
             className="mb-6"
-            html={siteSettings?.["ads_album_top_html"]}
+            desktopHtml={
+              siteSettings?.["ads_album_top_desktop_html"] ||
+              siteSettings?.["ads_album_top_html"]
+            }
+            mobileHtml={siteSettings?.["ads_album_top_mobile_html"]}
           />
         )}
 
@@ -418,7 +422,11 @@ export default function AlbumDetail({ params }: AlbumDetailProps) {
         {showAds && (
           <AdSlot
             className="mt-6"
-            html={siteSettings?.["ads_album_bottom_html"]}
+            desktopHtml={siteSettings?.["ads_album_bottom_desktop_html"]}
+            mobileHtml={
+              siteSettings?.["ads_album_bottom_mobile_html"] ||
+              siteSettings?.["ads_album_bottom_html"]
+            }
           />
         )}
 
