@@ -12,8 +12,6 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { CheckCircle2, XCircle, Clock, RefreshCw, Bitcoin, ExternalLink, AlertTriangle, Crown } from "lucide-react";
 import SeoHead from "@/components/SeoHead";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
 
 const POLL_MS = 5_000;
 
@@ -60,12 +58,11 @@ export default function CryptoPaymentStatus() {
   }, [sessionId, invoiceUrl, isDone, isFailed, status, isLoading]);
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <>
       <SeoHead title={t("payment.crypto.seoTitle")} description={t("payment.crypto.seoDesc")} noIndex />
-      <Navbar />
 
-      <main className="flex-1 py-12">
-        <div className="container max-w-lg mx-auto">
+      <div className="container py-12">
+        <div className="max-w-lg mx-auto">
 
           <div className="text-center mb-8">
             <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-primary/10 border border-primary/20 mb-3">
@@ -200,9 +197,7 @@ export default function CryptoPaymentStatus() {
           )}
 
         </div>
-      </main>
-
-      <Footer />
-    </div>
+      </div>
+    </>
   );
 }

@@ -6,8 +6,6 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useTranslation } from "react-i18next";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
 import SeoHead from "@/components/SeoHead";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -70,17 +68,16 @@ export default function DmcaPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-background">
+    <>
       <SeoHead
         title={`${t("dmca.pageTitle", "Thông báo DMCA")} — Yukvix`}
         description={t("dmca.pageDesc", "Gửi thông báo gỡ bỏ bản quyền DMCA tới Yukvix. Chúng tôi tôn trọng quyền sở hữu trí tuệ và phản hồi kịp thời với các thông báo hợp lệ.")}
         canonical="/dmca"
       />
-      <Navbar />
 
       {/* Header */}
       <div className="border-b border-border/50 bg-card/20">
-        <div className="max-w-5xl mx-auto px-4 py-12">
+        <div className="container py-12">
           <nav className="flex items-center gap-1.5 text-sm text-muted-foreground mb-4">
             <Link href="/" className="hover:text-foreground transition-colors">
               {t("common.home", "Trang chủ")}
@@ -93,7 +90,10 @@ export default function DmcaPage() {
               <Shield className="w-6 h-6 text-amber-400" />
             </div>
             <div>
-              <h1 className="text-3xl md:text-4xl font-bold text-foreground mb-2">
+              <h1
+                className="text-3xl md:text-4xl font-bold text-foreground mb-2"
+                style={{ fontFamily: "'Playfair Display', serif" }}
+              >
                 {t("dmca.title", "Thông báo gỡ bỏ DMCA")}
               </h1>
               <p className="text-muted-foreground text-lg">
@@ -104,8 +104,7 @@ export default function DmcaPage() {
         </div>
       </div>
 
-      <main className="flex-1">
-        <div className="max-w-5xl mx-auto px-4 py-12">
+      <div className="container py-12">
 
           {/* Warning banner */}
           <div className="flex items-start gap-3 p-4 rounded-xl border border-amber-400/20 bg-amber-400/5 mb-10">
@@ -381,10 +380,7 @@ export default function DmcaPage() {
               )}
             </div>
           </div>
-        </div>
-      </main>
-
-      <Footer />
-    </div>
+      </div>
+    </>
   );
 }

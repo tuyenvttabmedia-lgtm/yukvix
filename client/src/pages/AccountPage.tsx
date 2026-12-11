@@ -890,8 +890,9 @@ export default function AccountPage() {
   return (
     <>
       <SeoHead title={t("account.myAccount")} noIndex />
-      <div className="min-h-screen bg-background">
-        <div className="max-w-3xl mx-auto px-4 py-8">
+      <div className="py-8">
+        <div className="container">
+        <div className="max-w-3xl mx-auto">
           {/* Header */}
           <div className="mb-8">
             <h1
@@ -934,6 +935,7 @@ export default function AccountPage() {
             {activeTab === "downloads" && <DownloadHistoryTab />}
             {activeTab === "security" && <SecurityTab />}
           </div>
+        </div>
         </div>
       </div>
     </>

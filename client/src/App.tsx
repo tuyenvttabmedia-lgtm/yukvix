@@ -149,7 +149,7 @@ function Router() {
           {() => <PublicLayout><PaymentCancel /></PublicLayout>}
         </Route>
         <Route path="/payment/crypto/:orderId">
-          {() => <CryptoPaymentStatus />}
+          {() => <PublicLayout><CryptoPaymentStatus /></PublicLayout>}
         </Route>
 
         {/* Auth pages — same Navbar/Footer as Home */}
@@ -167,6 +167,26 @@ function Router() {
         </Route>
         <Route path="/verify-email">
           {() => <PublicLayout><VerifyEmail /></PublicLayout>}
+        </Route>
+
+        {/* Public static / legal — same shell as Home */}
+        <Route path="/about">
+          {() => <PublicLayout><AboutPage /></PublicLayout>}
+        </Route>
+        <Route path="/info">
+          {() => <PublicLayout><InfoPage /></PublicLayout>}
+        </Route>
+        <Route path="/privacy">
+          {() => <PublicLayout><StaticPage slug="privacy" /></PublicLayout>}
+        </Route>
+        <Route path="/terms">
+          {() => <PublicLayout><StaticPage slug="terms" /></PublicLayout>}
+        </Route>
+        <Route path="/contact">
+          {() => <PublicLayout><ContactPage /></PublicLayout>}
+        </Route>
+        <Route path="/dmca">
+          {() => <PublicLayout><DmcaPage /></PublicLayout>}
         </Route>
 
         {/* Admin pages (no public footer) */}
@@ -227,16 +247,12 @@ function Router() {
           {() => <AdminImportLogs />}
         </Route>
 
-        {/* Public static pages */}
-        <Route path="/about" component={AboutPage} />
-        <Route path="/info" component={InfoPage} />
-        <Route path="/privacy">{() => <StaticPage slug="privacy" />}</Route>
-        <Route path="/terms">{() => <StaticPage slug="terms" />}</Route>
-        <Route path="/contact" component={ContactPage} />
-        <Route path="/dmca" component={DmcaPage} />
-
-        <Route path="/404" component={NotFound} />
-        <Route component={NotFound} />
+        <Route path="/404">
+          {() => <PublicLayout><NotFound /></PublicLayout>}
+        </Route>
+        <Route>
+          {() => <PublicLayout><NotFound /></PublicLayout>}
+        </Route>
       </Switch>
     </Suspense>
   );

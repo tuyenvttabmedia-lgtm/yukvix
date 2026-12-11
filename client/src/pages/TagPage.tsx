@@ -70,7 +70,7 @@ export default function TagPage({ params }: TagPageProps) {
             <div className="flex items-center gap-3 flex-wrap">
               <div className="flex items-center gap-2">
                 <Tag className="w-6 h-6 text-primary" />
-                <h1 className="text-3xl font-bold">#{tag.name}</h1>
+                <h1 className="text-2xl md:text-3xl font-bold" style={{ fontFamily: "'Playfair Display', serif" }}>#{tag.name}</h1>
               </div>
               <Badge variant="secondary" className="text-base px-3 py-1">
                 {t("creators.albumCount", { count: data?.total ?? 0 })}
@@ -102,7 +102,7 @@ export default function TagPage({ params }: TagPageProps) {
 
         {/* Album Grid */}
         {isLoading ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
             {Array.from({ length: 12 }).map((_, i) => (
               <div key={i} className="aspect-[3/4] bg-muted animate-pulse rounded-lg" />
             ))}
@@ -113,7 +113,7 @@ export default function TagPage({ params }: TagPageProps) {
             <p className="text-lg">{t("tags.noAlbumsForTag")}</p>
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
             {data?.albums.map((album) => (
               <AlbumCard key={album.id} album={album} />
             ))}

@@ -1,14 +1,14 @@
 /**
  * About page — rich visual design with mission, values, and team sections.
- * Fully translated via react-i18next.
+ * Fully translated via react-i18next. Shell (Navbar/Footer) from PublicLayout.
  */
 import { useTranslation } from "react-i18next";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
 import SeoHead from "@/components/SeoHead";
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
 import { Crown, Shield, Users, Sparkles, Heart, Star, ChevronRight } from "lucide-react";
+
+const displayFont = { fontFamily: "'Playfair Display', serif" } as const;
 
 export default function AboutPage() {
   const { t } = useTranslation();
@@ -52,23 +52,25 @@ export default function AboutPage() {
   ];
 
   return (
-    <div className="min-h-screen flex flex-col bg-background">
+    <>
       <SeoHead
         title={`${t("about.pageTitle", "Về chúng tôi")} — Yukvix`}
         description={t("about.pageDesc", "Tìm hiểu về Yukvix, sứ mệnh tôn vinh cosplay như một nghệ thuật và những giá trị định hướng mọi quyết định của chúng tôi.")}
         canonical="/about"
       />
-      <Navbar />
 
       {/* Hero */}
       <section className="relative overflow-hidden border-b border-border/50">
-        <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-purple-500/5 pointer-events-none" />
-        <div className="max-w-5xl mx-auto px-4 py-20 text-center">
+        <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-primary/5 pointer-events-none" />
+        <div className="container py-16 md:py-20 text-center">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-sm font-medium mb-6">
             <Sparkles className="w-3.5 h-3.5" />
             {t("about.ourStory", "Câu chuyện của chúng tôi")}
           </div>
-          <h1 className="text-4xl md:text-6xl font-bold text-foreground mb-6 leading-tight">
+          <h1
+            className="text-4xl md:text-6xl font-bold text-foreground mb-6 leading-tight"
+            style={{ ...displayFont, letterSpacing: "-0.03em" }}
+          >
             {t("about.heroTitle1", "Nơi Cosplay Trở Thành")}{" "}
             <span className="text-primary">{t("about.heroTitle2", "Nghệ Thuật")}</span>
           </h1>
@@ -80,7 +82,7 @@ export default function AboutPage() {
 
       {/* Stats */}
       <section className="border-b border-border/50 bg-card/30">
-        <div className="max-w-5xl mx-auto px-4 py-12">
+        <div className="container py-12">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
             {stats.map((stat) => (
               <div key={stat.label} className="text-center">
@@ -93,46 +95,54 @@ export default function AboutPage() {
       </section>
 
       {/* Mission */}
-      <section className="max-w-5xl mx-auto px-4 py-16">
-        <div className="grid md:grid-cols-2 gap-12 items-center">
-          <div>
-            <h2 className="text-2xl md:text-3xl font-bold text-foreground mb-4">
-              {t("about.missionTitle", "Sứ mệnh của chúng tôi")}
-            </h2>
-            <p className="text-muted-foreground leading-relaxed mb-4">
-              {t("about.missionP1", "Chúng tôi tin rằng cosplay là một hình thức nghệ thuật chính đáng xứng đáng có một nền tảng chất lượng cao và chuyên biệt. Sứ mệnh của chúng tôi là kết nối các nghệ sĩ cosplay tài năng với những người hâm mộ trân trọng tác phẩm của họ.")}
-            </p>
-            <p className="text-muted-foreground leading-relaxed mb-6">
-              {t("about.missionP2", "Yukvix cung cấp nền tảng gallery cao cấp nơi các nhiếp ảnh gia và nghệ sĩ cosplay có thể trưng bày tác phẩm. Chúng tôi cung cấp cả gói miễn phí và VIP, cho phép người hâm mộ truy cập nội dung độc quyền độ phân giải cao.")}
-            </p>
-            <Link href="/contact">
-              <Button variant="default" className="gap-2">
-                {t("about.getInTouch", "Liên hệ chúng tôi")} <ChevronRight className="w-4 h-4" />
-              </Button>
-            </Link>
-          </div>
-          <div className="relative">
-            <div className="aspect-square rounded-2xl bg-gradient-to-br from-primary/20 via-purple-500/10 to-pink-500/20 border border-border/50 flex items-center justify-center">
-              <Crown className="w-24 h-24 text-primary opacity-60" />
+      <section className="py-12 border-b border-border/50">
+        <div className="container">
+          <div className="grid md:grid-cols-2 gap-12 items-center">
+            <div>
+              <h2
+                className="text-2xl md:text-3xl font-bold text-foreground mb-4"
+                style={displayFont}
+              >
+                {t("about.missionTitle", "Sứ mệnh của chúng tôi")}
+              </h2>
+              <p className="text-muted-foreground leading-relaxed mb-4">
+                {t("about.missionP1", "Chúng tôi tin rằng cosplay là một hình thức nghệ thuật chính đáng xứng đáng có một nền tảng chất lượng cao và chuyên biệt. Sứ mệnh của chúng tôi là kết nối các nghệ sĩ cosplay tài năng với những người hâm mộ trân trọng tác phẩm của họ.")}
+              </p>
+              <p className="text-muted-foreground leading-relaxed mb-6">
+                {t("about.missionP2", "Yukvix cung cấp nền tảng gallery cao cấp nơi các nhiếp ảnh gia và nghệ sĩ cosplay có thể trưng bày tác phẩm. Chúng tôi cung cấp cả gói miễn phí và VIP, cho phép người hâm mộ truy cập nội dung độc quyền độ phân giải cao.")}
+              </p>
+              <Link href="/contact">
+                <Button variant="default" className="gap-2">
+                  {t("about.getInTouch", "Liên hệ chúng tôi")} <ChevronRight className="w-4 h-4" />
+                </Button>
+              </Link>
             </div>
-            <div className="absolute -top-4 -right-4 w-20 h-20 rounded-xl bg-yellow-400/10 border border-yellow-400/20 flex items-center justify-center">
-              <Star className="w-8 h-8 text-yellow-400" />
-            </div>
-            <div className="absolute -bottom-4 -left-4 w-16 h-16 rounded-xl bg-rose-400/10 border border-rose-400/20 flex items-center justify-center">
-              <Heart className="w-6 h-6 text-rose-400" />
+            <div className="relative">
+              <div className="aspect-square rounded-2xl bg-gradient-to-br from-primary/20 via-primary/10 to-primary/5 border border-border/50 flex items-center justify-center">
+                <Crown className="w-24 h-24 text-primary opacity-60" />
+              </div>
+              <div className="absolute -top-4 -right-4 w-20 h-20 rounded-xl bg-yellow-400/10 border border-yellow-400/20 flex items-center justify-center">
+                <Star className="w-8 h-8 text-yellow-400" />
+              </div>
+              <div className="absolute -bottom-4 -left-4 w-16 h-16 rounded-xl bg-rose-400/10 border border-rose-400/20 flex items-center justify-center">
+                <Heart className="w-6 h-6 text-rose-400" />
+              </div>
             </div>
           </div>
         </div>
       </section>
 
       {/* Values */}
-      <section className="border-t border-border/50 bg-card/20">
-        <div className="max-w-5xl mx-auto px-4 py-16">
-          <div className="text-center mb-12">
-            <h2 className="text-2xl md:text-3xl font-bold text-foreground mb-3">
+      <section className="border-b border-border/50 bg-card/20">
+        <div className="container py-12">
+          <div className="text-center mb-8">
+            <h2
+              className="text-2xl md:text-3xl font-bold text-foreground mb-3"
+              style={displayFont}
+            >
               {t("about.valuesTitle", "Giá trị cốt lõi")}
             </h2>
-            <p className="text-muted-foreground max-w-xl mx-auto">
+            <p className="text-sm text-muted-foreground max-w-xl mx-auto">
               {t("about.valuesSubtitle", "Những nguyên tắc này định hướng mọi quyết định của chúng tôi, từ tuyển chọn nội dung đến quản lý cộng đồng.")}
             </p>
           </div>
@@ -159,28 +169,31 @@ export default function AboutPage() {
       </section>
 
       {/* CTA */}
-      <section className="max-w-5xl mx-auto px-4 py-16 text-center">
-        <h2 className="text-2xl md:text-3xl font-bold text-foreground mb-4">
-          {t("about.ctaTitle", "Sẵn sàng khám phá?")}
-        </h2>
-        <p className="text-muted-foreground mb-8 max-w-md mx-auto">
-          {t("about.ctaDesc", "Duyệt hàng nghìn ảnh cosplay tuyệt đẹp từ các nhà sáng tạo tài năng trên toàn thế giới.")}
-        </p>
-        <div className="flex flex-wrap gap-3 justify-center">
-          <Link href="/gallery">
-            <Button size="lg" className="gap-2">
-              <Crown className="w-4 h-4" /> {t("about.browseGallery", "Duyệt Gallery")}
-            </Button>
-          </Link>
-          <Link href="/contact">
-            <Button size="lg" variant="outline">
-              {t("footer.contact", "Liên hệ")}
-            </Button>
-          </Link>
+      <section className="py-12">
+        <div className="container text-center">
+          <h2
+            className="text-2xl md:text-3xl font-bold text-foreground mb-4"
+            style={displayFont}
+          >
+            {t("about.ctaTitle", "Sẵn sàng khám phá?")}
+          </h2>
+          <p className="text-muted-foreground mb-8 max-w-md mx-auto">
+            {t("about.ctaDesc", "Duyệt hàng nghìn ảnh cosplay tuyệt đẹp từ các nhà sáng tạo tài năng trên toàn thế giới.")}
+          </p>
+          <div className="flex flex-wrap gap-3 justify-center">
+            <Link href="/gallery">
+              <Button size="lg" className="gap-2">
+                <Crown className="w-4 h-4" /> {t("about.browseGallery", "Duyệt Gallery")}
+              </Button>
+            </Link>
+            <Link href="/contact">
+              <Button size="lg" variant="outline">
+                {t("footer.contact", "Liên hệ")}
+              </Button>
+            </Link>
+          </div>
         </div>
       </section>
-
-      <Footer />
-    </div>
+    </>
   );
 }
