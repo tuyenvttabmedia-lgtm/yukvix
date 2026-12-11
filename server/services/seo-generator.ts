@@ -14,6 +14,7 @@
  */
 
 import crypto from "crypto";
+import { detectAlbumCategorySlug } from "../../shared/album-category";
 import { parseCreatorFromFilename } from "./creator-detect";
 import { getDb } from "../db";
 import { seoCache } from "../../drizzle/schema";
@@ -187,38 +188,33 @@ export async function generateSeoData(input: SeoInput): Promise<SeoOutput> {
 // ─── Category Detection ──────────────────────────────────────────────────────
 
 /**
- * Detect Yukvix category from filename.
- * Fixed categories: Japan | China | Korea | Euro | Cosplay | Gravure
- * Do NOT create new categories.
+ * Detect Yukvix category from filename/title for AI SEO prompts.
+ * Uses shared title rules; maps site slugs onto the legacy 6-label union.
  */
 export function detectCategory(filename: string): YukvixCategory {
+  const slug = detectAlbumCategorySlug(filename);
+  switch (slug) {
+    case "korea":
+      return "Korea";
+    case "japan":
+      return "Japan";
+    case "china":
+      return "China";
+    case "cosplay":
+    case "anime":
+    case "game":
+    case "fantasy":
+    case "horror":
+    case "aigirl":
+    case "ai-enhanced":
+      return "Cosplay";
+    default:
+      break;
+  }
+
   const f = filename.toLowerCase();
-
-  // Cosplay: anime/game character costume (check first to avoid misclassification)
-  if (f.match(/cosplay|コスプレ|角色|character|costume|anime|game|manga/)) return "Cosplay";
-
-  // Gravure: bikini/idol/swimsuit photoshoot
-  if (f.match(/gravure|グラビア|bikini|idol|swimsuit|水着/)) return "Gravure";
-
-  // China: known Chinese model sets
-  if (f.match(/xiuren|xiu ren|imiss|uom|youmi|feilin|mfstar|ugirls|toutiao/)) return "China";
-
-  // Korea: known Korean model sets + Korean characters
-  if (f.match(/artgravia|djawa|pia|pure media|creamsoda|sweetbox/)) return "Korea";
-  if (filename.match(/[가-힯]/)) return "Korea";
-
-  // Japan: detect Japanese kana BEFORE Chinese kanji
-  // Hiragana/katakana are unique to Japanese; kanji alone is ambiguous
-  if (filename.match(/[぀-ゟ゠-ヿ]/)) return "Japan"; // hiragana or katakana → definitely Japan
-  if (f.match(/japan|japanese|tokyo|kyoto|osaka|comiket/)) return "Japan";
-
-  // China: Chinese characters only (after Japanese kana check above)
-  if (filename.match(/[一-鿿]/)) return "China";
-
-  // Euro: European names or western-style (Latin-only filenames)
+  if (f.match(/gravure|グラビア|bikini|swimsuit|水着/)) return "Gravure";
   if (f.match(/euro|european|germany|france|italy|spain|russia|ukraine|czech|polish/)) return "Euro";
-  if (f.match(/^[a-z0-9\s\-_]+$/)) return "Euro";
-
   // Safe fallback — do NOT default to Cosplay
   return "Japan";
 }

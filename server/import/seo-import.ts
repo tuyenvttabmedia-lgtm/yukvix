@@ -33,6 +33,7 @@ import {
 } from "../services/seo-generator";
 
 import { callAi, getAiProviderConfig } from "../services/ai-provider";
+import { detectAlbumCategorySlug } from "../../shared/album-category";
 
 
 
@@ -106,20 +107,31 @@ export interface ImportSeoResult {
 
 
 
+/** Hardcoded IDs match current Yukvix prod categories (see shared/album-category.ts). */
 const CATEGORY_ID_MAP: Record<string, number> = {
-
   Japan: 30005,
-
   Korea: 30008,
-
   China: 4,
-
   Cosplay: 3,
+  // Euro/Gravure historically mis-mapped; keep safe defaults
+  Euro: 3,
+  Gravure: 30005,
+  "AI Enhanced": 60001,
+  AIGirl: 30003,
+  Horror: 30006,
+};
 
-  Euro: 30006,
-
-  Gravure: 30008,
-
+const CATEGORY_SLUG_ID_MAP: Record<string, number> = {
+  "ai-enhanced": 60001,
+  aigirl: 30003,
+  horror: 30006,
+  korea: 30008,
+  japan: 30005,
+  china: 4,
+  cosplay: 3,
+  anime: 1,
+  game: 2,
+  fantasy: 5,
 };
 
 
@@ -366,7 +378,12 @@ export async function applySeoToAlbum(albumId: number, seo: SeoOutput): Promise<
 
 
 
-  const categoryId = CATEGORY_ID_MAP[seo.category] ?? null;
+  // Prefer deterministic title rules (AI Enhanced / Hangul / kana / Han / brands).
+  const ruleSlug = detectAlbumCategorySlug(seo.albumTitle || "");
+  const categoryId =
+    (ruleSlug ? CATEGORY_SLUG_ID_MAP[ruleSlug] : undefined) ??
+    CATEGORY_ID_MAP[seo.category] ??
+    null;
 
 
 
