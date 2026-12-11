@@ -60,7 +60,6 @@ export default function Gallery() {
   const categorySlug = parsed.category;
   const tagSlug = parsed.tag;
 
-  const [categoryId, setCategoryId] = useState<number | undefined>(undefined);
   const [page, setPage] = useState(1);
   const [allAlbums, setAllAlbums] = useState<any[]>([]);
 
@@ -73,25 +72,54 @@ export default function Gallery() {
 
   const { data: categories } = trpc.albums.categories.useQuery();
 
-  useEffect(() => {
-    if (categories && categorySlug) {
-      setCategoryId(categories.find((c) => c.slug === categorySlug)?.id);
-    } else {
-      setCategoryId(undefined);
-    }
+  // Resolve categoryId synchronously — avoids stale id while switching chips.
+  const categoryId = useMemo(() => {
+    if (!categorySlug || !categories) return undefined;
+    return categories.find((c) => c.slug === categorySlug)?.id;
   }, [categories, categorySlug]);
 
-  const { data, isFetching, isPlaceholderData } = trpc.albums.list.useQuery(
-    { page, limit: LIMIT, sortBy, isVip: filterVip, categoryId, tagSlug },
+  const waitingForCategory = !!categorySlug && categories === undefined;
+  const unknownCategory =
+    !!categorySlug && categories !== undefined && categoryId === undefined;
+
+  const filterKey = useMemo(
+    () =>
+      JSON.stringify({
+        sortBy,
+        filterVip: filterVip ?? false,
+        categoryId: categoryId ?? null,
+        tagSlug: tagSlug ?? null,
+      }),
+    [sortBy, filterVip, categoryId, tagSlug]
+  );
+
+  // Reset page/list during render when filters change so the query key
+  // never briefly fetches the wrong page for the new category.
+  const [prevFilterKey, setPrevFilterKey] = useState(filterKey);
+  let listPage = page;
+  if (filterKey !== prevFilterKey) {
+    setPrevFilterKey(filterKey);
+    setPage(1);
+    setAllAlbums([]);
+    listPage = 1;
+  }
+
+  const { data, isFetching, isPlaceholderData, isError } = trpc.albums.list.useQuery(
+    { page: listPage, limit: LIMIT, sortBy, isVip: filterVip, categoryId, tagSlug },
     {
       placeholderData: (prev: any) => prev,
-      enabled: !categorySlug || categories !== undefined,
+      // Don't query "all albums" while URL has a category that isn't resolved yet.
+      enabled: !waitingForCategory && !unknownCategory,
     }
   );
 
   useEffect(() => {
+    if (unknownCategory) {
+      setAllAlbums([]);
+      return;
+    }
     if (!data?.items || isPlaceholderData) return;
-    if (page === 1) {
+    if (listPage === 1) {
       setAllAlbums(data.items);
     } else {
       setAllAlbums((prev) => {
@@ -99,12 +127,7 @@ export default function Gallery() {
         return [...prev, ...data.items.filter((a) => !existingIds.has(a.id))];
       });
     }
-  }, [data, page, isPlaceholderData]);
-
-  useEffect(() => {
-    setPage(1);
-    setAllAlbums([]);
-  }, [sortBy, filterVip, categoryId, tagSlug]);
+  }, [data, listPage, isPlaceholderData, unknownCategory]);
 
   const updateFilters = (next: {
     sort?: SortBy;
@@ -123,8 +146,13 @@ export default function Gallery() {
     );
   };
 
-  const total = data?.total ?? 0;
+  const total = unknownCategory ? 0 : (data?.total ?? 0);
   const hasMore = allAlbums.length > 0 && allAlbums.length < total;
+  const showEmpty =
+    !waitingForCategory &&
+    !isFetching &&
+    !isPlaceholderData &&
+    (unknownCategory || allAlbums.length === 0);
 
   return (
     <div className="min-h-screen py-8">
@@ -145,7 +173,9 @@ export default function Gallery() {
               {t("gallery.title")}
             </h1>
             <p className="text-sm text-muted-foreground mt-1">
-              {data ? t("gallery.albumCount", { count: total.toLocaleString() }) : t("common.loading")}
+              {waitingForCategory || (isFetching && page === 1 && allAlbums.length === 0)
+                ? t("common.loading")
+                : t("gallery.albumCount", { count: total.toLocaleString() })}
             </p>
           </div>
 
@@ -236,13 +266,15 @@ export default function Gallery() {
               </div>
             ))}
           </div>
-        ) : !isFetching ? (
+        ) : showEmpty ? (
           <div className="text-center py-24">
-            <p className="text-muted-foreground">{t("gallery.noAlbums")}</p>
+            <p className="text-muted-foreground">
+              {isError ? t("common.error") : t("gallery.noAlbums")}
+            </p>
           </div>
         ) : null}
 
-        {isFetching && page === 1 && allAlbums.length === 0 && (
+        {(waitingForCategory || (isFetching && page === 1 && allAlbums.length === 0)) && (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
             {Array.from({ length: LIMIT }).map((_, i) => (
               <div key={i} className="rounded-xl overflow-hidden">

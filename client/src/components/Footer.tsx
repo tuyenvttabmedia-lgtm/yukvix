@@ -18,6 +18,7 @@ const SOCIAL_ICONS: Record<string, string> = {
 export default function Footer() {
   const { data: settings } = trpc.cms.getPublicSettings.useQuery();
   const { data: footerMenuData } = trpc.cms.getPublicMenu.useQuery({ location: "footer" });
+  const { data: categories } = trpc.albums.categories.useQuery();
   const { t } = useTranslation();
 
   const footerText = settings?.["footer_text"] || `© ${new Date().getFullYear()} Yukvix. All rights reserved.`;
@@ -43,12 +44,16 @@ export default function Footer() {
     ? footerItems.map((i) => ({ label: i.label, url: i.url }))
     : defaultLinks;
 
+  const categoryLinks = (categories ?? []).filter(
+    (c) => ((c as { albumCount?: number }).albumCount ?? 1) > 0
+  );
+
   return (
     <footer className="border-t border-border/50 bg-card/50 mt-16">
       <div className="container py-12">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8">
           {/* Brand */}
-          <div className="md:col-span-2">
+          <div className="sm:col-span-2 lg:col-span-2">
             <div className="flex items-center gap-2 mb-3">
               <div className="w-7 h-7 rounded-lg bg-primary flex items-center justify-center">
                 <Sparkles className="w-3.5 h-3.5 text-primary-foreground" />
@@ -112,6 +117,31 @@ export default function Footer() {
                   </Link>
                 </li>
               ))}
+            </ul>
+          </div>
+
+          {/* Album categories */}
+          <div>
+            <h4 className="text-sm font-semibold text-foreground mb-3">{t("footer.categories")}</h4>
+            <ul className="space-y-2">
+              {categoryLinks.length > 0 ? (
+                categoryLinks.map((cat) => (
+                  <li key={cat.id}>
+                    <Link
+                      href={`/gallery?category=${encodeURIComponent(cat.slug)}`}
+                      className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      {cat.name}
+                    </Link>
+                  </li>
+                ))
+              ) : (
+                <li>
+                  <Link href="/gallery" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+                    {t("footer.allAlbums")}
+                  </Link>
+                </li>
+              )}
             </ul>
           </div>
 
