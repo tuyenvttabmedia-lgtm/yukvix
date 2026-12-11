@@ -249,7 +249,7 @@ export default function AlbumDetail({ params }: AlbumDetailProps) {
   ]);
 
   return (
-    <div className="min-h-screen py-8">
+    <div className="min-h-screen py-4 md:py-8">
       <SeoHead
         title={metaTitle}
         description={metaDesc}
@@ -263,16 +263,16 @@ export default function AlbumDetail({ params }: AlbumDetailProps) {
       />
       <div className="container">
         {/* Breadcrumb */}
-        <div className="flex items-center gap-2 text-sm text-muted-foreground mb-6">
+        <div className="flex items-center gap-2 text-sm text-muted-foreground mb-3 md:mb-6">
           <Link href="/gallery" className="hover:text-foreground transition-colors">
             {t("nav.gallery")}
           </Link>
           <span>/</span>
-          <span className="text-foreground">{album.title}</span>
+          <span className="text-foreground truncate">{album.title}</span>
         </div>
 
         {/* Album Header */}
-        <div className="flex flex-col md:flex-row md:items-start justify-between gap-6 mb-8">
+        <div className="flex flex-col md:flex-row md:items-start justify-between gap-3 md:gap-6 mb-3 md:mb-8">
           <div className="flex-1">
             <div className="flex items-center gap-3 mb-2">
               {album.isVip && (
@@ -378,7 +378,7 @@ export default function AlbumDetail({ params }: AlbumDetailProps) {
 
         {showAds && (
           <AdSlot
-            className="mb-6"
+            className="mb-3 md:mb-6"
             desktopHtml={
               siteSettings?.["ads_album_top_desktop_html"] ||
               siteSettings?.["ads_album_top_html"]
@@ -388,7 +388,7 @@ export default function AlbumDetail({ params }: AlbumDetailProps) {
         )}
 
         {/* Photo Grid — full album for everyone; VIP = no ads + 4K */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 md:gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-1.5 sm:gap-2 md:gap-3">
           {photosLoading && allPhotos.length === 0 &&
             Array.from({ length: 10 }).map((_, i) => (
               <div key={`sk-${i}`} className="aspect-square skeleton rounded-lg" />
@@ -421,7 +421,7 @@ export default function AlbumDetail({ params }: AlbumDetailProps) {
 
         {showAds && (
           <AdSlot
-            className="mt-6"
+            className="mt-3 md:mt-6"
             desktopHtml={siteSettings?.["ads_album_bottom_desktop_html"]}
             mobileHtml={
               siteSettings?.["ads_album_bottom_mobile_html"] ||
@@ -433,7 +433,7 @@ export default function AlbumDetail({ params }: AlbumDetailProps) {
         {/* VIP upsell: ad-free + 4K (photos are already visible) */}
         {isVipLocked && (
           <div
-            className="mt-8 rounded-2xl p-8 text-center"
+            className="mt-4 md:mt-8 rounded-2xl p-5 md:p-8 text-center"
             style={{
               background: "linear-gradient(135deg, oklch(0.14 0.015 50 / 0.5), oklch(0.12 0.008 260))",
               border: "1px solid oklch(0.72 0.18 50 / 0.3)",
@@ -473,14 +473,14 @@ export default function AlbumDetail({ params }: AlbumDetailProps) {
 
       {/* Related Albums */}
       {relatedAlbums && relatedAlbums.length >= 2 && (
-        <div className="mt-16 container">
+        <div className="mt-8 md:mt-16 container pb-2 md:pb-0">
           <h2
-            className="text-2xl font-bold text-foreground mb-6"
+            className="text-xl md:text-2xl font-bold text-foreground mb-4 md:mb-6"
             style={{ fontFamily: "'Playfair Display', serif" }}
           >
             {t("album.relatedAlbums")}
           </h2>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 md:gap-4">
             {relatedAlbums.map((album) => (
               <AlbumCard key={album.id} album={album} />
             ))}

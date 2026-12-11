@@ -49,11 +49,11 @@ export default function Footer() {
   );
 
   return (
-    <footer className="border-t border-border/50 bg-card/50 mt-16">
-      <div className="container py-12">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8">
-          {/* Brand */}
-          <div className="sm:col-span-2 lg:col-span-2">
+    <footer className="border-t border-border/50 bg-card/50 mt-8 md:mt-16">
+      <div className="container py-8 md:py-12">
+        <div className="flex flex-col gap-8 lg:grid lg:grid-cols-5 lg:gap-8">
+          {/* Brand — centered on mobile, left on desktop */}
+          <div className="lg:col-span-2 flex flex-col items-center text-center lg:items-start lg:text-left">
             <div className="flex items-center gap-2 mb-3">
               <div className="w-7 h-7 rounded-lg bg-primary flex items-center justify-center">
                 <Sparkles className="w-3.5 h-3.5 text-primary-foreground" />
@@ -72,7 +72,7 @@ export default function Footer() {
               </span>
             </div>
             <p className="text-sm text-muted-foreground max-w-xs leading-relaxed">{tagline}</p>
-            <div className="flex items-center gap-2 mt-4">
+            <div className="flex items-center justify-center lg:justify-start gap-2 mt-4">
               <Link
                 href="/vip"
                 className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:text-primary/80 transition-colors"
@@ -82,9 +82,8 @@ export default function Footer() {
               </Link>
             </div>
 
-            {/* Social links */}
             {socialLinks.length > 0 && (
-              <div className="flex items-center gap-3 mt-4">
+              <div className="flex items-center justify-center lg:justify-start gap-3 mt-4">
                 {socialLinks.map((s) => (
                   <a
                     key={s.id}
@@ -101,66 +100,66 @@ export default function Footer() {
             )}
           </div>
 
-          {/* Explore */}
-          <div>
-            <h4 className="text-sm font-semibold text-foreground mb-3">{t("footer.explore")}</h4>
-            <ul className="space-y-2">
-              {[
-                { href: "/gallery", label: t("footer.allAlbums") },
-                { href: "/creators", label: t("nav.creators") },
-                { href: "/tags", label: t("nav.tags") },
-                { href: "/gallery?vip=true", label: t("footer.vipExclusive") },
-              ].map(({ href, label }) => (
-                <li key={href}>
-                  <Link href={href} className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-                    {label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Album categories */}
-          <div>
-            <h4 className="text-sm font-semibold text-foreground mb-3">{t("footer.categories")}</h4>
-            <ul className="space-y-2">
-              {categoryLinks.length > 0 ? (
-                categoryLinks.map((cat) => (
-                  <li key={cat.id}>
-                    <Link
-                      href={`/gallery?category=${encodeURIComponent(cat.slug)}`}
-                      className="text-sm text-muted-foreground hover:text-foreground transition-colors"
-                    >
-                      {cat.name}
+          {/* Link columns — 3 equal cols on mobile; join parent grid on lg */}
+          <div className="grid grid-cols-3 gap-3 sm:gap-6 w-full lg:contents">
+            <div className="min-w-0">
+              <h4 className="text-sm font-semibold text-foreground mb-3">{t("footer.explore")}</h4>
+              <ul className="space-y-2">
+                {[
+                  { href: "/gallery", label: t("footer.allAlbums") },
+                  { href: "/creators", label: t("nav.creators") },
+                  { href: "/tags", label: t("nav.tags") },
+                  { href: "/gallery?vip=true", label: t("footer.vipExclusive") },
+                ].map(({ href, label }) => (
+                  <li key={href}>
+                    <Link href={href} className="text-xs sm:text-sm text-muted-foreground hover:text-foreground transition-colors">
+                      {label}
                     </Link>
                   </li>
-                ))
-              ) : (
-                <li>
-                  <Link href="/gallery" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-                    {t("footer.allAlbums")}
-                  </Link>
-                </li>
-              )}
-            </ul>
-          </div>
+                ))}
+              </ul>
+            </div>
 
-          {/* Legal / CMS footer menu */}
-          <div>
-            <h4 className="text-sm font-semibold text-foreground mb-3">{t("footer.info")}</h4>
-            <ul className="space-y-2">
-              {legalLinks.map(({ url, label }) => (
-                <li key={url}>
-                  <Link href={url} className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-                    {label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <div className="min-w-0">
+              <h4 className="text-sm font-semibold text-foreground mb-3">{t("footer.categories")}</h4>
+              <ul className="space-y-2">
+                {categoryLinks.length > 0 ? (
+                  categoryLinks.map((cat) => (
+                    <li key={cat.id}>
+                      <Link
+                        href={`/gallery?category=${encodeURIComponent(cat.slug)}`}
+                        className="text-xs sm:text-sm text-muted-foreground hover:text-foreground transition-colors"
+                      >
+                        {cat.name}
+                      </Link>
+                    </li>
+                  ))
+                ) : (
+                  <li>
+                    <Link href="/gallery" className="text-xs sm:text-sm text-muted-foreground hover:text-foreground transition-colors">
+                      {t("footer.allAlbums")}
+                    </Link>
+                  </li>
+                )}
+              </ul>
+            </div>
+
+            <div className="min-w-0">
+              <h4 className="text-sm font-semibold text-foreground mb-3">{t("footer.info")}</h4>
+              <ul className="space-y-2">
+                {legalLinks.map(({ url, label }) => (
+                  <li key={url}>
+                    <Link href={url} className="text-xs sm:text-sm text-muted-foreground hover:text-foreground transition-colors">
+                      {label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
         </div>
 
-        <div className="mt-10 pt-6 border-t border-border/50 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="mt-8 md:mt-10 pt-5 md:pt-6 border-t border-border/50 flex flex-col items-center text-center sm:flex-row sm:text-left sm:justify-between gap-2 sm:gap-4">
           <p className="text-xs text-muted-foreground">{footerText}</p>
           <p className="text-xs text-muted-foreground">{t("footer.tagline")}</p>
         </div>

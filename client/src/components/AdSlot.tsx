@@ -102,7 +102,7 @@ export default function AdSlot({
     <div
       ref={ref}
       className={`ad-slot flex justify-center overflow-visible ${
-        isMobile ? "min-h-[100px]" : "min-h-[90px]"
+        isMobile ? "min-h-0" : "min-h-[90px]"
       } ${className || ""}`}
       data-ad-slot
       data-ad-viewport={isMobile ? "mobile" : "desktop"}
