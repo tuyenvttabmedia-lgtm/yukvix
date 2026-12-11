@@ -2,16 +2,17 @@
  * PhotoSwipeViewer — Premium image viewer with 3-tier loading strategy:
  *
  * Tier 1: thumb (400px)   → album grid (fast first paint)
- * Tier 2: medium          → lightbox first paint
- * Tier 3: original (4K)   → current slide only, after medium paints
+ * Tier 2: medium (≤1200)  → lightbox for everyone
+ * Tier 3: original (4K)   → VIP only, current slide after medium paints
  *
- * Neighbors prefetch medium (not 4K) so next/prev stays snappy. After a photo
- * has been upgraded, its 4K URL is reused when the user comes back to it.
+ * Free viewers never upgrade to 4K. Legacy medium files at 1920px are downscaled
+ * client-side to FREE_VIEW_MAX_EDGE so quality stays consistent across albums.
  */
 import PhotoSwipeLightbox from "photoswipe/lightbox";
 import "photoswipe/style.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { FREE_VIEW_MAX_EDGE } from "@shared/image-quality";
 
 export interface PhotoSwipeItem {
   id: number;
@@ -23,6 +24,8 @@ export interface PhotoSwipeItem {
   width?: number;
   height?: number;
   altText?: string;
+  freeQuality?: boolean;
+  maxDisplayEdge?: number | null;
 }
 
 export type SignedPhotoUrls = {
@@ -30,6 +33,8 @@ export type SignedPhotoUrls = {
   originalUrl?: string | null;
   width?: number | null;
   height?: number | null;
+  freeQuality?: boolean;
+  maxDisplayEdge?: number | null;
 };
 
 interface PhotoSwipeViewerProps {
@@ -144,14 +149,23 @@ function slideFromEvent(e: {
   return e.slide || e.content?.slide || null;
 }
 
-function applyNaturalPhotoSize(slide?: PswpSlide | null) {
+function applyNaturalPhotoSize(slide?: PswpSlide | null, maxEdge?: number | null) {
   // Never call pswp.updateSize() here — resizing slides after open blanks later
   // items (PhotoSwipe drops the <img> when width/height jump from medium → 4K).
   if (slide?.width && slide.width > 200) return;
   const img = photoImg(slide?.content);
   if (!img || img.naturalWidth < 2 || img.naturalHeight < 2) return;
-  const nw = img.naturalWidth;
-  const nh = img.naturalHeight;
+  let nw = img.naturalWidth;
+  let nh = img.naturalHeight;
+  const cap = maxEdge && maxEdge > 0 ? maxEdge : null;
+  if (cap) {
+    const long = Math.max(nw, nh);
+    if (long > cap) {
+      const scale = cap / long;
+      nw = Math.round(nw * scale);
+      nh = Math.round(nh * scale);
+    }
+  }
   const content = slide?.content;
   if (content) {
     content.width = nw;
@@ -172,13 +186,68 @@ function applyNaturalPhotoSize(slide?: PswpSlide | null) {
 const hqReadyIds = new Set<number>();
 const hqUrlById = new Map<number, string>();
 const prefetchedSrc = new Set<string>();
+/** Free-tier downscaled object URLs (legacy 1920 medium → 1200). */
+const freeCappedUrlBySrc = new Map<string, string>();
 
 function prefetchSrc(url?: string | null) {
   if (!url || prefetchedSrc.has(url)) return;
   prefetchedSrc.add(url);
   const img = new Image();
   img.decoding = "async";
+  img.crossOrigin = "anonymous";
   img.src = url;
+}
+
+/**
+ * Downscale a display image to the free lightbox cap when legacy mediums are still 1920px.
+ * Returns the original URL when already within cap or canvas is unavailable.
+ */
+function capFreeDisplayUrl(url: string, maxEdge: number = FREE_VIEW_MAX_EDGE): Promise<string> {
+  const cached = freeCappedUrlBySrc.get(url);
+  if (cached) return Promise.resolve(cached);
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      const long = Math.max(img.naturalWidth, img.naturalHeight);
+      if (long <= maxEdge) {
+        freeCappedUrlBySrc.set(url, url);
+        resolve(url);
+        return;
+      }
+      try {
+        const scale = maxEdge / long;
+        const w = Math.round(img.naturalWidth * scale);
+        const h = Math.round(img.naturalHeight * scale);
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          resolve(url);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, w, h);
+        canvas.toBlob(
+          (blob) => {
+            if (!blob) {
+              resolve(url);
+              return;
+            }
+            const objectUrl = URL.createObjectURL(blob);
+            freeCappedUrlBySrc.set(url, objectUrl);
+            resolve(objectUrl);
+          },
+          "image/webp",
+          0.85
+        );
+      } catch {
+        resolve(url);
+      }
+    };
+    img.onerror = () => resolve(url);
+    img.src = url;
+  });
 }
 
 export default function PhotoSwipeViewer({
@@ -201,12 +270,13 @@ export default function PhotoSwipeViewer({
   const getDataSource = useCallback(() => {
     return items.map((item) => {
       const cached = urlCacheRef.current.get(item.id);
-      const hqSrc = hqUrlById.get(item.id);
+      const hqSrc = isVip ? hqUrlById.get(item.id) : undefined;
       const viewedOriginal =
-        hqSrc ||
-        (originalLoadedRef.current.has(item.id)
-          ? cached?.originalUrl || item.originalUrl
-          : undefined);
+        isVip &&
+        (hqSrc ||
+          (originalLoadedRef.current.has(item.id)
+            ? cached?.originalUrl || item.originalUrl
+            : undefined));
       const src =
         viewedOriginal ||
         cached?.displayUrl ||
@@ -219,25 +289,32 @@ export default function PhotoSwipeViewer({
       if (item.displayUrl || item.originalUrl) {
         urlCacheRef.current.set(item.id, {
           displayUrl: item.displayUrl,
-          originalUrl: item.originalUrl,
+          originalUrl: isVip ? item.originalUrl : null,
           width: item.width,
           height: item.height,
+          freeQuality: !isVip,
+          maxDisplayEdge: isVip ? null : FREE_VIEW_MAX_EDGE,
         });
       }
       return {
         src,
         msrc: item.thumbUrl || undefined,
-        width: w > 1 && h > 1 ? w : 1600,
-        height: w > 1 && h > 1 ? h : 1600,
+        // Free: default slide size to free cap so zoom math is not based on 4K DB dims.
+        width: w > 1 && h > 1 ? w : isVip ? 1600 : FREE_VIEW_MAX_EDGE,
+        height: w > 1 && h > 1 ? h : isVip ? 1600 : FREE_VIEW_MAX_EDGE,
         alt: item.altText || albumTitle || "",
-        _originalSrc: hqUrlById.get(item.id) || cached?.originalUrl || item.originalUrl || item.webpUrl || "",
+        // Never seed 4K from webpUrl for free viewers.
+        _originalSrc: isVip
+          ? hqUrlById.get(item.id) || cached?.originalUrl || item.originalUrl || ""
+          : "",
         _id: item.id,
       };
     });
-  }, [items, albumTitle]);
+  }, [items, albumTitle, isVip]);
 
   useEffect(() => {
     const dataSource = getDataSource();
+    const freeMaxEdge = FREE_VIEW_MAX_EDGE;
 
     const lightbox = new PhotoSwipeLightbox({
       dataSource,
@@ -246,8 +323,9 @@ export default function PhotoSwipeViewer({
       // Zoom numbers are relative to original pixels (1 = 1:1). After 4K, a literal
       // 2/4 jumps from "fit" to a tiny crop. Scale from the fitted view instead.
       initialZoomLevel: "fit",
-      secondaryZoomLevel: (zoom) => zoom.fit * 2.25,
-      maxZoomLevel: (zoom) => Math.max(1, zoom.fit * 6),
+      secondaryZoomLevel: (zoom) => zoom.fit * (isVip ? 2.25 : 1.75),
+      // Free stays near the 1200px tier; VIP can push into 4K detail.
+      maxZoomLevel: (zoom) => Math.max(1, zoom.fit * (isVip ? 6 : 2.5)),
       wheelToZoom: true,
       pinchToClose: true,
       closeOnVerticalDrag: true,
@@ -281,14 +359,20 @@ export default function PhotoSwipeViewer({
       if (pswp.currSlide?.data) pswp.currSlide.data.src = src;
     };
 
-    const applyDisplayToIndex = (index: number, urls: SignedPhotoUrls) => {
+    const applyDisplayToIndex = async (index: number, urls: SignedPhotoUrls) => {
       const itemId = items[index]?.id;
-      const hqSrc = itemId ? hqUrlById.get(itemId) : undefined;
-      const src =
-        (itemId && originalLoadedRef.current.has(itemId) && (hqSrc || urls.originalUrl)) ||
+      const hqSrc = isVip && itemId ? hqUrlById.get(itemId) : undefined;
+      let src =
+        (isVip &&
+          itemId &&
+          originalLoadedRef.current.has(itemId) &&
+          (hqSrc || urls.originalUrl)) ||
         urls.displayUrl;
       if (!src) return;
-      persistSlideSrc(index, src, urls);
+      if (!isVip && urls.displayUrl && src === urls.displayUrl) {
+        src = await capFreeDisplayUrl(urls.displayUrl, urls.maxDisplayEdge || freeMaxEdge);
+      }
+      persistSlideSrc(index, src, isVip ? urls : { ...urls, originalUrl: null });
       applySrcToSlide(index, src);
     };
 
@@ -334,6 +418,7 @@ export default function PhotoSwipeViewer({
     };
 
     const kickHq = (index: number, urls?: SignedPhotoUrls | null) => {
+      if (!isVip) return;
       const item = items[index];
       if (!item) return;
       if (lightbox.pswp && lightbox.pswp.currIndex !== index) return;
@@ -358,9 +443,11 @@ export default function PhotoSwipeViewer({
       if (item.displayUrl) {
         const seeded = {
           displayUrl: item.displayUrl,
-          originalUrl: item.originalUrl,
+          originalUrl: isVip ? item.originalUrl : null,
           width: item.width,
           height: item.height,
+          freeQuality: !isVip,
+          maxDisplayEdge: isVip ? null : FREE_VIEW_MAX_EDGE,
         };
         urlCacheRef.current.set(item.id, seeded);
         return seeded;
@@ -368,15 +455,18 @@ export default function PhotoSwipeViewer({
       if (!resolveUrls) return null;
       const urls = await resolveUrls(item.id);
       if (!urls?.displayUrl) return null;
-      urlCacheRef.current.set(item.id, urls);
-      return urls;
+      const normalized = isVip
+        ? urls
+        : { ...urls, originalUrl: null, freeQuality: true, maxDisplayEdge: urls.maxDisplayEdge ?? FREE_VIEW_MAX_EDGE };
+      urlCacheRef.current.set(item.id, normalized);
+      return normalized;
     };
 
     const ensureIndex = async (index: number, opts?: { hq?: boolean }) => {
       const urls = await readUrls(index);
       if (!urls?.displayUrl) return null;
-      applyDisplayToIndex(index, urls);
-      if (opts?.hq) {
+      await applyDisplayToIndex(index, urls);
+      if (opts?.hq && isVip) {
         if (!lightbox.pswp || lightbox.pswp.currIndex === index) {
           scheduleHq(index, urls);
         }
@@ -398,7 +488,7 @@ export default function PhotoSwipeViewer({
     });
 
     const syncSlideSize = (slide?: PswpSlide | null) => {
-      applyNaturalPhotoSize(slide);
+      applyNaturalPhotoSize(slide, isVip ? null : freeMaxEdge);
     };
 
     lightbox.on("contentLoad", (e) => {

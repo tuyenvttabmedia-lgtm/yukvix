@@ -6,6 +6,14 @@ import sharp from "sharp";
 import fs from "fs/promises";
 import path from "path";
 import type { ValidatedImage } from "../services/image-validator";
+import {
+  MEDIUM_WEBP_QUALITY,
+  THUMB_EDGE,
+  THUMB_WEBP_QUALITY,
+  VIP_WEBP_MAX_EDGE,
+  VIP_WEBP_QUALITY,
+  mediumEncodeMaxEdge,
+} from "@shared/image-quality";
 
 let _sharpActive = 0;
 const _sharpWaiters: Array<() => void> = [];
@@ -66,22 +74,22 @@ export async function processSingleImage(
     const webpPath = path.join(processedDir, "webp", `${outputName}.webp`);
     await sharp(filePath)
       .rotate()
-      .resize({ width: 3840, withoutEnlargement: true })
-      .webp({ quality: 88, effort: 4 })
+      .resize({ width: VIP_WEBP_MAX_EDGE, withoutEnlargement: true })
+      .webp({ quality: VIP_WEBP_QUALITY, effort: 4 })
       .toFile(webpPath);
 
     const mediumPath = path.join(processedDir, "medium", `${outputName}.webp`);
     await sharp(filePath)
       .rotate()
-      .resize({ width: 1920, withoutEnlargement: true })
-      .webp({ quality: 85, effort: 4 })
+      .resize({ width: mediumEncodeMaxEdge(), withoutEnlargement: true })
+      .webp({ quality: MEDIUM_WEBP_QUALITY, effort: 4 })
       .toFile(mediumPath);
 
     const thumbPath = path.join(processedDir, "thumb", `${outputName}.webp`);
     await sharp(filePath)
       .rotate()
-      .resize({ width: 400, height: 400, fit: "cover", position: "attention" })
-      .webp({ quality: 80, effort: 3 })
+      .resize({ width: THUMB_EDGE, height: THUMB_EDGE, fit: "cover", position: "attention" })
+      .webp({ quality: THUMB_WEBP_QUALITY, effort: 3 })
       .toFile(thumbPath);
 
     return {

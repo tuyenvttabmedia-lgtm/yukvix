@@ -1,6 +1,6 @@
 /**
  * Image Processor (V4.16 Final)
- * - Converts images to 3 WebP variants: 4K/full, medium (1920px), thumb (400px)
+ * - Converts images to 3 WebP variants: 4K/full, medium (free tier), thumb
  * - Strips EXIF metadata (Sharp does this automatically during WebP conversion)
  * - Deletes original after processing
  */
@@ -8,18 +8,27 @@
 import sharp from "sharp";
 import path from "path";
 import fs from "fs/promises";
+import {
+  FREE_VIEW_MAX_EDGE,
+  MEDIUM_WEBP_QUALITY,
+  THUMB_EDGE,
+  THUMB_WEBP_QUALITY,
+  VIP_WEBP_MAX_EDGE,
+  VIP_WEBP_QUALITY,
+  mediumEncodeMaxEdge,
+} from "@shared/image-quality";
 
 export interface ImageProcessOptions {
   inputPath: string;
   outputDir: string; // base dir; subdirs webp/medium/thumb must already exist
   albumSlug: string;
   counter: number; // 1-based sequential number for filename
-  webp4kSize?: number; // default 3840
-  webp4kQuality?: number; // default 88
-  mediumSize?: number; // default 1920
-  mediumQuality?: number; // default 85
-  thumbSize?: number; // default 400
-  thumbQuality?: number; // default 80
+  webp4kSize?: number; // default VIP_WEBP_MAX_EDGE
+  webp4kQuality?: number; // default VIP_WEBP_QUALITY
+  mediumSize?: number; // default FREE_VIEW_MAX_EDGE (1200)
+  mediumQuality?: number; // default MEDIUM_WEBP_QUALITY
+  thumbSize?: number; // default THUMB_EDGE
+  thumbQuality?: number; // default THUMB_WEBP_QUALITY
 }
 
 export interface ImageProcessResult {
@@ -42,13 +51,15 @@ export async function processImage(opts: ImageProcessOptions): Promise<ImageProc
     outputDir,
     albumSlug,
     counter,
-    webp4kSize = parseInt(process.env.IMPORT_WEBP_4K_SIZE || "3840"),
-    webp4kQuality = parseInt(process.env.IMPORT_WEBP_4K_QUALITY || "88"),
-    mediumSize = parseInt(process.env.IMPORT_MEDIUM_SIZE || "1920"),
-    mediumQuality = parseInt(process.env.IMPORT_MEDIUM_QUALITY || "85"),
-    thumbSize = parseInt(process.env.IMPORT_THUMB_SIZE || "400"),
-    thumbQuality = parseInt(process.env.IMPORT_THUMB_QUALITY || "80"),
+    webp4kSize = parseInt(process.env.IMPORT_WEBP_4K_SIZE || String(VIP_WEBP_MAX_EDGE)),
+    webp4kQuality = parseInt(process.env.IMPORT_WEBP_4K_QUALITY || String(VIP_WEBP_QUALITY)),
+    mediumSize = parseInt(process.env.IMPORT_MEDIUM_SIZE || String(mediumEncodeMaxEdge())),
+    mediumQuality = parseInt(process.env.IMPORT_MEDIUM_QUALITY || String(MEDIUM_WEBP_QUALITY)),
+    thumbSize = parseInt(process.env.IMPORT_THUMB_SIZE || String(THUMB_EDGE)),
+    thumbQuality = parseInt(process.env.IMPORT_THUMB_QUALITY || String(THUMB_WEBP_QUALITY)),
   } = opts;
+  // Never encode free medium above the free lightbox cap (ignores oversized env).
+  const mediumEdge = Math.min(mediumSize, FREE_VIEW_MAX_EDGE);
 
   const paddedNum = String(counter).padStart(3, "0");
   const filename = `${albumSlug}-${paddedNum}.webp`;
@@ -69,9 +80,9 @@ export async function processImage(opts: ImageProcessOptions): Promise<ImageProc
 
   const webp4kStats = await fs.stat(webp4kPath);
 
-  // STEP 2: Generate medium WebP (max mediumSize px, quality mediumQuality)
+  // STEP 2: Generate medium WebP (free lightbox tier)
   await sharp(buffer)
-    .resize(mediumSize, mediumSize, { fit: "inside", withoutEnlargement: true })
+    .resize(mediumEdge, mediumEdge, { fit: "inside", withoutEnlargement: true })
     .webp({ quality: mediumQuality })
     .toFile(mediumPath);
 

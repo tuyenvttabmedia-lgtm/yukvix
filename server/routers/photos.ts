@@ -29,6 +29,7 @@ import {
   presentPhotosForGrid,
   viewerFlags,
 } from "../photo-access";
+import { deriveMediumObjectKey } from "../public-media-url";
 
 export const photosRouter = router({
   // --- Album grid: all visible thumbs, no Wasabi signing ----------------------
@@ -72,6 +73,8 @@ export const photosRouter = router({
           originalUrl: p.originalUrl ?? null,
           width: p.width ?? null,
           height: p.height ?? null,
+          freeQuality: p.freeQuality,
+          maxDisplayEdge: p.maxDisplayEdge,
         }));
     }),
 
@@ -131,11 +134,14 @@ export const photosRouter = router({
       assertAlbumPubliclyReadable(album, ctx.user.role);
 
       const { userIsVip } = viewerFlags(ctx.user.role);
-      // Full album view for everyone; 4K webp remains VIP-only.
+      // Full album view for everyone; 4K webp remains VIP-only (never fall back to webp for free).
+      const mediumKey =
+        photo.mediumKey ||
+        deriveMediumObjectKey(photo.mediumKey || photo.thumbKey || photo.webpKey, photo.thumbUrl);
       const key =
         userIsVip || isAdmin(ctx.user.role)
-          ? photo.webpKey || photo.mediumKey || photo.originalKey
-          : photo.mediumKey || null;
+          ? photo.webpKey || mediumKey || photo.originalKey
+          : mediumKey;
       if (!key) throw new TRPCError({ code: "NOT_FOUND", message: "Photo file not found" });
       const signedUrl = await getSignedMediaUrl(key, 3600);
       return { url: signedUrl, expiresIn: 3600 };

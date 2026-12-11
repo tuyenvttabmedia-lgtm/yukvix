@@ -10,6 +10,8 @@ vi.mock("./storage-wasabi", () => ({
 const photo = {
   id: 1,
   albumId: 10,
+  width: 4000,
+  height: 6000,
   mediumKey: "albums/a/medium/1.webp",
   webpKey: "albums/a/webp/1.webp",
   webpUrl: "https://cdn.example/albums/a/webp/1.webp",
@@ -31,9 +33,13 @@ describe("presentPhotoForClient", () => {
     expect(result.displayUrl).toBe("https://signed.example/full.webp");
     expect(result.thumbUrl).toBe(photo.thumbUrl);
     expect(result.originalUrl).toBeNull();
+    expect(result.freeQuality).toBe(true);
+    expect(result.maxDisplayEdge).toBe(1200);
+    expect(result.width).toBe(800);
+    expect(result.height).toBe(1200);
     expect(getSignedMediaUrl).toHaveBeenCalledWith(photo.mediumKey, 3600);
     expect(getSignedMediaUrl).not.toHaveBeenCalledWith(photo.webpKey, 3600);
-    expect("webpKey" in result).toBe(false);
+    expect(result).not.toHaveProperty("webpKey");
   });
 
   it("lets non-VIP view VIP albums at medium quality without 4K", async () => {
@@ -47,8 +53,22 @@ describe("presentPhotoForClient", () => {
     expect(result.isLocked).toBe(false);
     expect(result.displayUrl).toBe("https://signed.example/full.webp");
     expect(result.originalUrl).toBeNull();
+    expect(result.freeQuality).toBe(true);
     expect(getSignedMediaUrl).toHaveBeenCalledWith(photo.mediumKey, 3600);
     expect(getSignedMediaUrl).not.toHaveBeenCalledWith(photo.webpKey, 3600);
+  });
+
+  it("never falls back to webp/4K when medium signing fails for free viewers", async () => {
+    const { presentPhotoForClient } = await import("./photo-access");
+    const { getSignedMediaUrl } = await import("./storage-wasabi");
+    vi.mocked(getSignedMediaUrl).mockRejectedValueOnce(new Error("missing medium"));
+    const result = await presentPhotoForClient(
+      { ...photo, mediumKey: "albums/a/medium/missing.webp" },
+      { albumIsVip: true, userIsVip: false, isAdminUser: false }
+    );
+    // derived medium key may be tried; webp must never be signed for free
+    expect(getSignedMediaUrl).not.toHaveBeenCalledWith(photo.webpKey, 3600);
+    expect(result.originalUrl).toBeNull();
   });
 
   it("grid presenter shows all thumbs including former VIP-locked photos", async () => {
@@ -64,10 +84,11 @@ describe("presentPhotoForClient", () => {
     expect(item).not.toHaveProperty("originalUrl");
     expect(getSignedMediaUrl).not.toHaveBeenCalled();
     expect(
-      presentPhotosForGrid(
-        [{ ...photo, isFreePreview: false }],
-        { albumIsVip: true, userIsVip: false, isAdminUser: false }
-      )
+      presentPhotosForGrid([{ ...photo, isFreePreview: false }], {
+        albumIsVip: true,
+        userIsVip: false,
+        isAdminUser: false,
+      })
     ).toHaveLength(1);
   });
 
@@ -80,6 +101,8 @@ describe("presentPhotoForClient", () => {
       isAdminUser: false,
     });
     expect(result.isLocked).toBe(false);
+    expect(result.freeQuality).toBe(false);
+    expect(result.width).toBe(4000);
     expect(getSignedMediaUrl).toHaveBeenCalledWith(photo.mediumKey, 3600);
     expect(getSignedMediaUrl).toHaveBeenCalledWith(photo.webpKey, 3600);
     expect(result.originalUrl).toBe("https://signed.example/full.webp");
@@ -149,9 +172,9 @@ describe("resolveFreePreviewCount / pickVisiblePhotosForNonVip", () => {
       })
     ).toBe(10);
     const photos = Array.from({ length: 50 }, (_, i) => ({ id: i + 1, isFreePreview: false }));
-    expect(pickVisiblePhotosForNonVip(photos, 10).map((p) => p.id)).toEqual(
-      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-    );
+    expect(pickVisiblePhotosForNonVip(photos, 10).map((p) => p.id)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
+    ]);
   });
 
   it("returns no previews when freePreviewCount is 0", async () => {

@@ -1,5 +1,6 @@
 import { TRPCError } from "@trpc/server";
 import { isAdmin, isVipOrAdmin } from "@shared/const";
+import { FREE_VIEW_MAX_EDGE, clampImageSize } from "@shared/image-quality";
 import { getSignedMediaUrl } from "./storage-wasabi";
 import { deriveMediumObjectKey, rewritePublicMediaUrl } from "./public-media-url";
 
@@ -61,31 +62,47 @@ async function signedVariantUrl(
     }
   }
   if (opts?.allowThumbFallback === false) return null;
-  return photo.thumbUrl || photo.displayUrl || photo.mediumUrl || photo.webpUrl || null;
+  return photo.thumbUrl || photo.displayUrl || photo.mediumUrl || null;
 }
 
-/** Lightbox first paint: medium WebP. Never start the viewer on a square 400px thumb. */
-async function signedDisplayUrl(photo: PhotoLike): Promise<string | null> {
+/**
+ * Lightbox first paint: medium only.
+ * Never fall back to webp/4K here — that erased the free vs VIP gap on albums
+ * missing mediumKey or when medium signing failed.
+ */
+async function signedMediumDisplayUrl(photo: PhotoLike): Promise<string | null> {
   const derivedMedium = deriveMediumObjectKey(
     photo.mediumKey || photo.thumbKey || photo.webpKey,
     photo.thumbUrl
   );
-  return signedVariantUrl(
-    photo,
-    [photo.mediumKey, derivedMedium, photo.webpKey],
-    { allowThumbFallback: false }
-  );
+  return signedVariantUrl(photo, [photo.mediumKey, derivedMedium], {
+    allowThumbFallback: false,
+  });
 }
 
-/** 4K WebP for sharp viewing after medium paints. Never fall back to a 400px thumb. */
+/** 4K WebP for VIP sharp viewing after medium paints. */
 async function signedOriginalUrl(photo: PhotoLike): Promise<string | null> {
-  return signedVariantUrl(photo, [photo.webpKey, photo.originalKey], { allowThumbFallback: false });
+  return signedVariantUrl(photo, [photo.webpKey, photo.originalKey], {
+    allowThumbFallback: false,
+  });
 }
 
-export type PhotoClient = PhotoLike & {
+export type PhotoClient = {
+  id: number;
+  albumId: number;
+  width: number | null;
+  height: number | null;
+  sortOrder?: number | null;
+  isFreePreview?: boolean | null;
+  filename?: string | null;
+  altText?: string | null;
+  thumbUrl: string | null;
   displayUrl: string | null;
-  originalUrl?: string | null;
+  originalUrl: string | null;
   isLocked: boolean;
+  /** True when client must treat display as free-capped (no 4K upgrade). */
+  freeQuality: boolean;
+  maxDisplayEdge: number | null;
 };
 
 /**
@@ -97,35 +114,31 @@ export async function presentPhotoForClient(
   opts: { albumIsVip: boolean; userIsVip: boolean; isAdminUser: boolean }
 ): Promise<PhotoClient> {
   const { albumIsVip, userIsVip, isAdminUser } = opts;
-
-  if (isAdminUser) {
-    return {
-      ...photo,
-      thumbUrl: rewritePublicMediaUrl(photo.thumbUrl),
-      displayUrl: await signedDisplayUrl(photo),
-      originalUrl: await signedOriginalUrl(photo),
-      isLocked: false,
-    };
-  }
-
-  // Hybrid monetization: everyone can view full albums at medium (~1920px).
-  // VIP perk = 4K originalUrl on every album (+ no ads on the client).
-  // Do NOT give 4K on free albums to non-VIP — that erased the VIP quality gap.
   const give4k = userIsVip || isAdminUser;
+  const displayUrl = await signedMediumDisplayUrl(photo);
+  const originalUrl = give4k ? await signedOriginalUrl(photo) : null;
+
+  // Free viewers: clamp reported dimensions to FREE_VIEW_MAX_EDGE so PhotoSwipe
+  // zoom math matches the free tier even when a legacy medium file is still 1920px.
+  const dims = give4k
+    ? { width: photo.width ?? null, height: photo.height ?? null }
+    : clampImageSize(photo.width, photo.height, FREE_VIEW_MAX_EDGE);
 
   return {
     id: photo.id,
     albumId: photo.albumId,
-    width: photo.width,
-    height: photo.height,
+    width: dims.width,
+    height: dims.height,
     sortOrder: photo.sortOrder,
     isFreePreview: photo.isFreePreview,
     filename: albumIsVip && !userIsVip ? undefined : photo.filename,
     altText: photo.altText,
     thumbUrl: rewritePublicMediaUrl(photo.thumbUrl),
-    displayUrl: await signedDisplayUrl(photo),
-    originalUrl: give4k ? await signedOriginalUrl(photo) : null,
+    displayUrl,
+    originalUrl,
     isLocked: false,
+    freeQuality: !give4k,
+    maxDisplayEdge: give4k ? null : FREE_VIEW_MAX_EDGE,
   };
 }
 

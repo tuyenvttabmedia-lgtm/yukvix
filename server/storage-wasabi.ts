@@ -25,6 +25,14 @@ import {
   UploadPartCommand,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import {
+  MEDIUM_WEBP_QUALITY,
+  THUMB_EDGE,
+  THUMB_WEBP_QUALITY,
+  VIP_WEBP_MAX_EDGE,
+  VIP_WEBP_QUALITY,
+  mediumEncodeMaxEdge,
+} from "@shared/image-quality";
 import { ARCHIVE_CONTENT_TYPE, ARCHIVE_PUT_EXPIRES_SECONDS } from "./import/archive-upload";
 import { peekSignedMediaUrl, rememberSignedMediaUrl } from "./signed-url-cache";
 import sharp from "sharp";
@@ -450,7 +458,7 @@ export async function copyObject(sourceKey: string, destKey: string): Promise<bo
 }
 
 /**
- * Process only medium (1920px) + thumbnail (400x400) from an existing buffer.
+ * Process only medium (free lightbox cap) + thumbnail (400x400) from an existing buffer.
  * Used when the input is already a high-quality WebP ≥2400px — skip the 4K encode step.
  * Returns { medium, thumbnail } buffers with metadata.
  */
@@ -465,24 +473,23 @@ export async function processImageMediumThumb(
   try {
     const sharpOpts = { limitInputPixels: 536805378 };
     const metadata = await sharp(inputBuffer, sharpOpts).metadata();
-
-    // Medium WebP (max 1920px wide, quality 85) — retina-friendly lightbox first paint
-    const mediumMaxWidth = 1920;
+    // Medium WebP — free lightbox tier (default 1200px)
+    const mediumMaxWidth = mediumEncodeMaxEdge();
     const mediumBuffer = await sharp(inputBuffer, sharpOpts)
       .rotate()
       .resize({
         width: Math.min(metadata.width || mediumMaxWidth, mediumMaxWidth),
         withoutEnlargement: true,
       })
-      .webp({ quality: 85, effort: 4 })
+      .webp({ quality: MEDIUM_WEBP_QUALITY, effort: 4 })
       .toBuffer();
     const mediumMeta = await sharp(mediumBuffer, sharpOpts).metadata();
 
-    // Thumbnail (400x400 cover crop, WebP quality 80)
+    // Thumbnail (cover crop)
     const thumbBuffer = await sharp(inputBuffer, sharpOpts)
       .rotate()
-      .resize({ width: 400, height: 400, fit: "cover", position: "attention" })
-      .webp({ quality: 80, effort: 3 })
+      .resize({ width: THUMB_EDGE, height: THUMB_EDGE, fit: "cover", position: "attention" })
+      .webp({ quality: THUMB_WEBP_QUALITY, effort: 3 })
       .toBuffer();
 
     console.log(`[Sharp] processImageMediumThumb done. medium=${mediumBuffer.length}b thumb=${thumbBuffer.length}b`);
@@ -494,8 +501,8 @@ export async function processImageMediumThumb(
       },
       thumbnail: {
         buffer: thumbBuffer,
-        width: 400,
-        height: 400,
+        width: THUMB_EDGE,
+        height: THUMB_EDGE,
       },
     };
   } finally {
@@ -538,7 +545,7 @@ export type WatermarkSettings = {
 };
 
 /**
- * Process an image: convert to WebP, generate medium (1920px), and generate thumbnail.
+ * Process an image: convert to WebP, generate medium (free tier), and generate thumbnail.
  * Optionally composites a watermark onto the full-size and medium WebP.
  * Returns { webp, medium, thumbnail } buffers with metadata.
  */
@@ -560,8 +567,8 @@ export async function processImage(
     const image = sharp(inputBuffer, sharpOpts);
     const metadata = await image.metadata();
 
-    // Full WebP conversion (max 3840px / 4K wide, quality 88)
-    const maxWidth = 3840;
+    // Full WebP conversion (max 3840px / 4K wide)
+    const maxWidth = VIP_WEBP_MAX_EDGE;
     let webpPipeline = sharp(inputBuffer, sharpOpts)
       .rotate() // auto-rotate based on EXIF
       .resize({
@@ -599,11 +606,11 @@ export async function processImage(
       }
     }
 
-    const webpBuffer = await webpPipeline.webp({ quality: 88, effort: 4 }).toBuffer();
+    const webpBuffer = await webpPipeline.webp({ quality: VIP_WEBP_QUALITY, effort: 4 }).toBuffer();
     const webpMeta = await sharp(webpBuffer, sharpOpts).metadata();
 
-    // Medium WebP (max 1920px wide, quality 85) — lightbox first paint, with watermark
-    const mediumMaxWidth = 1920;
+    // Medium WebP — free lightbox tier (default 1200px), with watermark
+    const mediumMaxWidth = mediumEncodeMaxEdge();
     let mediumPipeline = sharp(inputBuffer, sharpOpts)
       .rotate()
       .resize({
@@ -628,14 +635,14 @@ export async function processImage(
         mediumPipeline = (mediumPipeline as any).composite([{ input: wmResized, gravity: watermark.position, blend: "over" }]);
       } catch { /* skip watermark on medium if it fails */ }
     }
-    const mediumBuffer = await mediumPipeline.webp({ quality: 85, effort: 4 }).toBuffer();
+    const mediumBuffer = await mediumPipeline.webp({ quality: MEDIUM_WEBP_QUALITY, effort: 4 }).toBuffer();
     const mediumMeta = await sharp(mediumBuffer, sharpOpts).metadata();
 
-    // Thumbnail (400x400 cover crop, WebP quality 80) — no watermark on thumbnails
+    // Thumbnail — no watermark on thumbnails
     const thumbBuffer = await sharp(inputBuffer, sharpOpts)
       .rotate()
-      .resize({ width: 400, height: 400, fit: "cover", position: "attention" })
-      .webp({ quality: 80, effort: 3 })
+      .resize({ width: THUMB_EDGE, height: THUMB_EDGE, fit: "cover", position: "attention" })
+      .webp({ quality: THUMB_WEBP_QUALITY, effort: 3 })
       .toBuffer();
 
     console.log(`[Sharp] Done. webp=${webpBuffer.length}b medium=${mediumBuffer.length}b thumb=${thumbBuffer.length}b`);
@@ -652,8 +659,8 @@ export async function processImage(
       },
       thumbnail: {
         buffer: thumbBuffer,
-        width: 400,
-        height: 400,
+        width: THUMB_EDGE,
+        height: THUMB_EDGE,
       },
     };
   } finally {
@@ -665,7 +672,7 @@ export async function processImage(
 /**
  * Upload a photo with full processing pipeline:
  * 1. Convert to WebP (4K / 3840px)
- * 2. Generate medium WebP (1920px, lightbox first paint)
+ * 2. Generate medium WebP (free lightbox tier, default 1200px)
  * 3. Generate thumbnail (400x400)
  * 4. Upload all variants to storage
  */
@@ -702,7 +709,7 @@ export async function uploadPhoto(
   const webpKey = `${prefix}/webp/${timestamp}_${baseName}.webp`;
   const webpResult = await uploadToStorage(webpKey, webp.buffer, "image/webp");
 
-  // Upload Medium WebP (1920px, lightbox first paint)
+  // Upload Medium WebP (free lightbox tier)
   const mediumKey = `${prefix}/medium/${timestamp}_${baseName}_medium.webp`;
   const mediumResult = await uploadToStorage(mediumKey, medium.buffer, "image/webp");
 

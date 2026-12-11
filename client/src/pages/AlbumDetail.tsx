@@ -25,7 +25,19 @@ export default function AlbumDetail({ params }: AlbumDetailProps) {
   const [bookmarked, setBookmarked] = useState(false);
   const [gridShown, setGridShown] = useState(GRID_BATCH);
   const sentinelRef = useRef<HTMLDivElement>(null);
-  const variantCacheRef = useRef<Map<number, { displayUrl: string; originalUrl?: string | null; width?: number | null; height?: number | null }>>(new Map());
+  const variantCacheRef = useRef<
+    Map<
+      number,
+      {
+        displayUrl: string;
+        originalUrl?: string | null;
+        width?: number | null;
+        height?: number | null;
+        freeQuality?: boolean;
+        maxDisplayEdge?: number | null;
+      }
+    >
+  >(new Map());
 
   const isVip = user?.role === "vip" || user?.role === "admin" || user?.role === "super_admin";
   const utils = trpc.useUtils();
@@ -137,10 +149,12 @@ export default function AlbumDetail({ params }: AlbumDetailProps) {
       id: p.id,
       thumbUrl: p.thumbUrl ?? undefined,
       displayUrl: cached?.displayUrl,
-      originalUrl: cached?.originalUrl ?? undefined,
+      originalUrl: isVip ? cached?.originalUrl ?? undefined : undefined,
       width: cached?.width ?? p.width ?? undefined,
       height: cached?.height ?? p.height ?? undefined,
       altText: p.altText ?? undefined,
+      freeQuality: cached?.freeQuality ?? !isVip,
+      maxDisplayEdge: cached?.maxDisplayEdge ?? (isVip ? null : 1200),
     };
   });
 
