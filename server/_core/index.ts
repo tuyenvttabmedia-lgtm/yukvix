@@ -110,6 +110,8 @@ async function startServer() {
           "https://ads.exoclick.com",
           "https://cdn.exoclick.com",
           "https://syndication.exoclick.com",
+          "https://a.magsrv.com",
+          "https://s.magsrv.com",
           "https://www.googletagservices.com",
           "https://securepubads.g.doubleclick.net",
         ],
