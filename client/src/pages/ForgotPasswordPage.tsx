@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { Mail, ArrowLeft, CheckCircle, Loader2, Sparkles } from "lucide-react";
+import { Mail, ArrowLeft, CheckCircle, Loader2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 export default function ForgotPasswordPage() {
@@ -40,24 +40,14 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center px-4">
+    <div className="relative flex items-center justify-center px-4 py-10 md:py-14">
       {/* Background glow */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden">
         <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[600px] h-[400px] bg-primary/5 rounded-full blur-3xl" />
       </div>
 
       <div className="w-full max-w-md relative z-10">
-        {/* Logo */}
-        <div className="text-center mb-8">
-          <Link href="/" className="inline-flex items-center gap-2 group">
-            <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center shadow-lg shadow-primary/30">
-              <Sparkles className="w-5 h-5 text-primary-foreground" />
-            </div>
-            <span className="text-xl font-bold tracking-tight">Yukvix</span>
-          </Link>
-        </div>
-
-        <div className="bg-card border border-border rounded-2xl p-8 shadow-2xl">
+        <div className="bg-card border border-border rounded-2xl p-6 sm:p-8 shadow-2xl">
           {!submitted ? (
             <>
               {/* Header */}

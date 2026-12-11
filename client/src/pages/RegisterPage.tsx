@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { Eye, EyeOff, Crown, Loader2, UserPlus, CheckCircle2 } from "lucide-react";
+import { Eye, EyeOff, Loader2, UserPlus, CheckCircle2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 export default function RegisterPage() {
@@ -75,24 +75,17 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center px-4 py-12">
-      {/* Background glow */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+    <div className="relative flex items-center justify-center px-4 py-10 md:py-14">
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
         <div className="absolute top-1/3 left-1/2 -translate-x-1/2 w-[600px] h-[400px] bg-amber-500/5 rounded-full blur-3xl" />
       </div>
 
       <div className="relative w-full max-w-md">
-        {/* Logo */}
-        <div className="text-center mb-8">
-          <Link href="/" className="inline-flex items-center gap-2 text-amber-400 hover:text-amber-300 transition-colors">
-            <Crown className="w-8 h-8" />
-            <span className="font-display text-2xl font-bold text-foreground">Yukvix</span>
-          </Link>
-          <p className="text-muted-foreground mt-2 text-sm">{t("auth.createFreeAccount")}</p>
+        <div className="text-center mb-6">
+          <p className="text-muted-foreground text-sm">{t("auth.createFreeAccount")}</p>
         </div>
 
-        {/* Card */}
-        <div className="bg-card border border-border rounded-2xl p-8 shadow-2xl">
+        <div className="bg-card border border-border rounded-2xl p-6 sm:p-8 shadow-2xl">
           <h1 className="text-2xl font-display font-bold text-foreground mb-2">{t("auth.joinYukvix")}</h1>
           <p className="text-muted-foreground text-sm mb-6">
             {t("auth.accessGalleries")}

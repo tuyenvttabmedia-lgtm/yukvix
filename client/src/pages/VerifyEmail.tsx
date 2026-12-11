@@ -40,7 +40,7 @@ export default function VerifyEmail() {
   }, [token]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-16">
+    <div className="flex items-center justify-center px-4 py-10 md:py-14">
       <div className="max-w-md w-full text-center">
         {status === "loading" && (
           <div className="space-y-4">

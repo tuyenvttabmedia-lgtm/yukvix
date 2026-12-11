@@ -152,12 +152,22 @@ function Router() {
           {() => <CryptoPaymentStatus />}
         </Route>
 
-        {/* Auth pages — standalone, no Navbar/Footer wrapper */}
-        <Route path="/login" component={LoginPage} />
-        <Route path="/register" component={RegisterPage} />
-        <Route path="/forgot-password" component={ForgotPasswordPage} />
-        <Route path="/reset-password" component={ResetPasswordPage} />
-        <Route path="/verify-email" component={VerifyEmail} />
+        {/* Auth pages — same Navbar/Footer as Home */}
+        <Route path="/login">
+          {() => <PublicLayout><LoginPage /></PublicLayout>}
+        </Route>
+        <Route path="/register">
+          {() => <PublicLayout><RegisterPage /></PublicLayout>}
+        </Route>
+        <Route path="/forgot-password">
+          {() => <PublicLayout><ForgotPasswordPage /></PublicLayout>}
+        </Route>
+        <Route path="/reset-password">
+          {() => <PublicLayout><ResetPasswordPage /></PublicLayout>}
+        </Route>
+        <Route path="/verify-email">
+          {() => <PublicLayout><VerifyEmail /></PublicLayout>}
+        </Route>
 
         {/* Admin pages (no public footer) */}
         <Route path="/admin/_design-preview" component={AdminDesignPreview} />

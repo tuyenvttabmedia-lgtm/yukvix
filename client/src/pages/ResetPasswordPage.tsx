@@ -12,7 +12,6 @@ import {
   CheckCircle,
   XCircle,
   Loader2,
-  Sparkles,
   AlertTriangle,
   ArrowLeft,
 } from "lucide-react";
@@ -106,7 +105,7 @@ export default function ResetPasswordPage() {
   // -- Loading state ------------------------------------------------------------
   if (!token || tokenQuery.isLoading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
+      <div className="relative flex items-center justify-center px-4 py-10 md:py-14">
         <div className="text-center">
           <Loader2 className="w-8 h-8 animate-spin text-primary mx-auto mb-3" />
           <p className="text-muted-foreground text-sm">{t("resetPassword.validating")}</p>
@@ -119,17 +118,9 @@ export default function ResetPasswordPage() {
   if (!tokenQuery.data?.valid) {
     const reason = tokenQuery.data?.reason ?? "Invalid token";
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center px-4">
+      <div className="relative flex items-center justify-center px-4 py-10 md:py-14">
         <div className="w-full max-w-md">
-          <div className="text-center mb-8">
-            <Link href="/" className="inline-flex items-center gap-2">
-              <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center">
-                <Sparkles className="w-5 h-5 text-primary-foreground" />
-              </div>
-              <span className="text-xl font-bold">Yukvix</span>
-            </Link>
-          </div>
-          <div className="bg-card border border-border rounded-2xl p-8 text-center shadow-2xl">
+          <div className="bg-card border border-border rounded-2xl p-6 sm:p-8 text-center shadow-2xl">
             <div className="w-16 h-16 rounded-full bg-red-500/10 border border-red-500/20 flex items-center justify-center mx-auto mb-5">
               <XCircle className="w-8 h-8 text-red-500" />
             </div>
@@ -163,17 +154,9 @@ export default function ResetPasswordPage() {
   // -- Success state ------------------------------------------------------------
   if (success) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center px-4">
+      <div className="relative flex items-center justify-center px-4 py-10 md:py-14">
         <div className="w-full max-w-md">
-          <div className="text-center mb-8">
-            <Link href="/" className="inline-flex items-center gap-2">
-              <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center">
-                <Sparkles className="w-5 h-5 text-primary-foreground" />
-              </div>
-              <span className="text-xl font-bold">Yukvix</span>
-            </Link>
-          </div>
-          <div className="bg-card border border-border rounded-2xl p-8 text-center shadow-2xl">
+          <div className="bg-card border border-border rounded-2xl p-6 sm:p-8 text-center shadow-2xl">
             <div className="w-16 h-16 rounded-full bg-green-500/10 border border-green-500/20 flex items-center justify-center mx-auto mb-5">
               <CheckCircle className="w-8 h-8 text-green-500" />
             </div>
@@ -198,24 +181,14 @@ export default function ResetPasswordPage() {
   const sConfig = strengthConfig[strength.level];
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center px-4">
+    <div className="relative flex items-center justify-center px-4 py-10 md:py-14">
       {/* Background glow */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden">
         <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[600px] h-[400px] bg-primary/5 rounded-full blur-3xl" />
       </div>
 
       <div className="w-full max-w-md relative z-10">
-        {/* Logo */}
-        <div className="text-center mb-8">
-          <Link href="/" className="inline-flex items-center gap-2 group">
-            <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center shadow-lg shadow-primary/30">
-              <Sparkles className="w-5 h-5 text-primary-foreground" />
-            </div>
-            <span className="text-xl font-bold tracking-tight">Yukvix</span>
-          </Link>
-        </div>
-
-        <div className="bg-card border border-border rounded-2xl p-8 shadow-2xl">
+        <div className="bg-card border border-border rounded-2xl p-6 sm:p-8 shadow-2xl">
           {/* Header */}
           <div className="mb-6">
             <h1 className="text-2xl font-bold text-foreground mb-2">{t("resetPassword.title")}</h1>
