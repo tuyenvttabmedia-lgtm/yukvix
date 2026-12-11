@@ -123,12 +123,10 @@ export default function VipPage() {
   const bestValuePlan = plans ? getBestValuePlan(plans as Plan[]) : null;
 
   const features = [
-    t("vip.features.unlimited"),
-    t("vip.features.hd"),
     t("vip.features.adfree"),
+    t("vip.features.hd"),
+    t("vip.features.unlimited"),
     t("vip.features.support"),
-    t("vip.features.earlyAccess"),
-    t("vip.features.spotlights"),
   ];
 
   const faqs = [

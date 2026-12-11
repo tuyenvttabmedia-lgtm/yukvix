@@ -1,4 +1,4 @@
-import { Bookmark, BookmarkCheck, Crown, Eye, ImageIcon, Lock } from "lucide-react";
+import { Bookmark, BookmarkCheck, Crown, Eye, ImageIcon } from "lucide-react";
 import { useState } from "react";
 import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
@@ -106,14 +106,6 @@ export default function AlbumCard({ album, isBookmarked: initialBookmarked = fal
             <span className="text-xs text-white/80">{album.photoCount}</span>
           </div>
 
-          {/* VIP lock icon for locked albums */}
-          {album.isVip && (
-            <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-              <div className="w-12 h-12 rounded-full bg-primary/20 backdrop-blur-sm border border-primary/30 flex items-center justify-center">
-                <Lock className="w-5 h-5 text-primary" />
-              </div>
-            </div>
-          )}
         </div>
 
         {/* Info */}
