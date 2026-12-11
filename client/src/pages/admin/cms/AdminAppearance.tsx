@@ -41,6 +41,48 @@ function parseSocials(raw: string | null | undefined): SocialLink[] {
 }
 function uid() { return Math.random().toString(36).slice(2, 9); }
 
+function extractAdZoneId(html: string): string | null {
+  const m = html.match(/data-zoneid=["']?(\d+)/i);
+  return m?.[1] ?? null;
+}
+
+function AdCodeField({
+  label,
+  value,
+  onChange,
+  placeholder,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  placeholder?: string;
+}) {
+  const zoneId = extractAdZoneId(value);
+  const filled = value.trim().length > 0;
+  return (
+    <div className="space-y-1.5 min-w-0">
+      <div className="flex items-center justify-between gap-2">
+        <Label className="truncate">{label}</Label>
+        {filled ? (
+          <span className="shrink-0 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-medium">
+            {zoneId ? `Zone ${zoneId}` : "Đã gắn"}
+          </span>
+        ) : (
+          <span className="shrink-0 text-[10px] text-muted-foreground">Trống</span>
+        )}
+      </div>
+      <Textarea
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        rows={3}
+        spellCheck={false}
+        className="font-mono text-[11px] leading-relaxed min-h-[4.5rem] max-h-28 h-28 overflow-y-auto resize-none break-all [field-sizing:fixed] whitespace-pre-wrap"
+      />
+    </div>
+  );
+}
+
 // -- Media upload helper -------------------------------------------------------
 function MediaUpload({
   label,
@@ -409,47 +451,31 @@ export default function AdminAppearance() {
               Tách zone Desktop (≥768px, ví dụ 728×90 / 900×250) và Mobile (&lt;768px, ví dụ 300×250).
               Chỉ zone đúng thiết bị được inject — mobile 300×250 sẽ không hiện trên desktop.
             </p>
-            <div className="grid gap-3 md:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label>Trên lưới — Desktop (728×90)</Label>
-                <Textarea
-                  value={adsTopDesktop}
-                  onChange={(e) => setAdsTopDesktop(e.target.value)}
-                  placeholder="<!-- Banner desktop zone tag -->"
-                  rows={4}
-                  className="font-mono text-xs"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label>Trên lưới — Mobile (300×250)</Label>
-                <Textarea
-                  value={adsTopMobile}
-                  onChange={(e) => setAdsTopMobile(e.target.value)}
-                  placeholder="<!-- Mobile banner zone tag -->"
-                  rows={4}
-                  className="font-mono text-xs"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label>Dưới lưới — Desktop (728×90)</Label>
-                <Textarea
-                  value={adsBottomDesktop}
-                  onChange={(e) => setAdsBottomDesktop(e.target.value)}
-                  placeholder="<!-- Banner desktop zone tag -->"
-                  rows={4}
-                  className="font-mono text-xs"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label>Dưới lưới — Mobile (300×250)</Label>
-                <Textarea
-                  value={adsBottomMobile}
-                  onChange={(e) => setAdsBottomMobile(e.target.value)}
-                  placeholder="<!-- Mobile banner zone tag -->"
-                  rows={4}
-                  className="font-mono text-xs"
-                />
-              </div>
+            <div className="grid gap-3 md:grid-cols-2 min-w-0">
+              <AdCodeField
+                label="Trên lưới — Desktop (728×90)"
+                value={adsTopDesktop}
+                onChange={setAdsTopDesktop}
+                placeholder="<!-- Banner desktop zone tag -->"
+              />
+              <AdCodeField
+                label="Trên lưới — Mobile (300×250)"
+                value={adsTopMobile}
+                onChange={setAdsTopMobile}
+                placeholder="<!-- Mobile banner zone tag -->"
+              />
+              <AdCodeField
+                label="Dưới lưới — Desktop (728×90)"
+                value={adsBottomDesktop}
+                onChange={setAdsBottomDesktop}
+                placeholder="<!-- Banner desktop zone tag -->"
+              />
+              <AdCodeField
+                label="Dưới lưới — Mobile (300×250)"
+                value={adsBottomMobile}
+                onChange={setAdsBottomMobile}
+                placeholder="<!-- Mobile banner zone tag -->"
+              />
             </div>
           </div>
         </section>
