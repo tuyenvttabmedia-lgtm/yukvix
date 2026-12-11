@@ -6,23 +6,49 @@ import path from "path";
 import { createServer as createViteServer } from "vite";
 import viteConfig from "../../vite.config";
 
-// Cache SEO settings for 5 minutes to avoid DB hit on every page load
-let seoSettingsCache: { gtmContainerId?: string | null; gscVerificationMeta?: string | null } | null = null;
+type HeadInjectSettings = {
+  gtmContainerId?: string | null;
+  gscVerificationMeta?: string | null;
+  exoVerificationName?: string | null;
+  exoVerificationContent?: string | null;
+};
+
+// Cache SEO / verification settings for 5 minutes to avoid DB hit on every page load
+let seoSettingsCache: HeadInjectSettings | null = null;
 let seoSettingsCacheTime = 0;
 const SEO_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
 
-async function getSeoSettings() {
+function sanitizeMetaToken(value: string): string {
+  return value.trim().replace(/[^\w.-]/g, "");
+}
+
+async function getSeoSettings(): Promise<HeadInjectSettings | null> {
   const now = Date.now();
   if (seoSettingsCache && now - seoSettingsCacheTime < SEO_CACHE_TTL) {
     return seoSettingsCache;
   }
   try {
     const { getDb } = await import("../db.js");
-    const { seoSettings } = await import("../../drizzle/schema.js");
+    const { seoSettings, siteSettings } = await import("../../drizzle/schema.js");
+    const { inArray } = await import("drizzle-orm");
     const db = await getDb();
     if (!db) return null;
     const rows = await db.select().from(seoSettings).limit(1);
-    seoSettingsCache = rows[0] ?? {};
+    const exoRows = await db
+      .select()
+      .from(siteSettings)
+      .where(
+        inArray(siteSettings.key, [
+          "exoclick_verification_name",
+          "exoclick_verification_content",
+        ])
+      );
+    const exoMap = Object.fromEntries(exoRows.map((r) => [r.key, r.value]));
+    seoSettingsCache = {
+      ...(rows[0] ?? {}),
+      exoVerificationName: exoMap.exoclick_verification_name ?? null,
+      exoVerificationContent: exoMap.exoclick_verification_content ?? null,
+    };
     seoSettingsCacheTime = now;
     return seoSettingsCache;
   } catch {
@@ -38,13 +64,26 @@ export function invalidateSeoSettingsCache() {
   seoSettingsCacheTime = 0;
 }
 
-function injectSeoIntoHtml(html: string, settings: { gtmContainerId?: string | null; gscVerificationMeta?: string | null } | null): string {
+function injectSeoIntoHtml(html: string, settings: HeadInjectSettings | null): string {
   if (!settings) return html;
   let injected = html;
+  const headTags: string[] = [];
 
   if (settings.gscVerificationMeta) {
-    const gscMeta = `<meta name="google-site-verification" content="${settings.gscVerificationMeta}" />`;
-    injected = injected.replace(/<head>/, `<head>\n    ${gscMeta}`);
+    const content = sanitizeMetaToken(String(settings.gscVerificationMeta));
+    if (content) {
+      headTags.push(`<meta name="google-site-verification" content="${content}" />`);
+    }
+  }
+
+  const exoName = sanitizeMetaToken(String(settings.exoVerificationName || ""));
+  const exoContent = sanitizeMetaToken(String(settings.exoVerificationContent || ""));
+  if (exoName && exoContent) {
+    headTags.push(`<meta name="${exoName}" content="${exoContent}" />`);
+  }
+
+  if (headTags.length > 0) {
+    injected = injected.replace(/<head>/i, `<head>\n    ${headTags.join("\n    ")}`);
   }
 
   if (settings.gtmContainerId) {

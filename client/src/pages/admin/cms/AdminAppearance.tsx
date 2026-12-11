@@ -154,6 +154,8 @@ export default function AdminAppearance() {
   const [adsEnabled, setAdsEnabled] = useState(false);
   const [adsAlbumTopHtml, setAdsAlbumTopHtml] = useState("");
   const [adsAlbumBottomHtml, setAdsAlbumBottomHtml] = useState("");
+  const [exoVerifyName, setExoVerifyName] = useState("");
+  const [exoVerifyContent, setExoVerifyContent] = useState("");
 
   // Banners
   const [banners, setBanners] = useState<Banner[]>([]);
@@ -175,6 +177,8 @@ export default function AdminAppearance() {
     setAdsEnabled(settings["ads_enabled"] === "true");
     setAdsAlbumTopHtml(settings["ads_album_top_html"] || "");
     setAdsAlbumBottomHtml(settings["ads_album_bottom_html"] || "");
+    setExoVerifyName(settings["exoclick_verification_name"] || "");
+    setExoVerifyContent(settings["exoclick_verification_content"] || "");
   }, [settings]);
 
   const handleSave = () => {
@@ -192,6 +196,8 @@ export default function AdminAppearance() {
         ads_enabled: adsEnabled ? "true" : "false",
         ads_album_top_html: adsAlbumTopHtml,
         ads_album_bottom_html: adsAlbumBottomHtml,
+        exoclick_verification_name: exoVerifyName.trim() || null,
+        exoclick_verification_content: exoVerifyContent.trim() || null,
       },
     });
   };
@@ -353,6 +359,39 @@ export default function AdminAppearance() {
             </button>
           </div>
           <div className="space-y-3">
+            <div className="rounded-lg border border-border/60 bg-secondary/20 p-3 space-y-3">
+              <div>
+                <Label className="text-foreground">Xác minh site ExoClick</Label>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Meta gắn vào {"<head>"} (không phải zone tag ads). Dán name + content từ email xác minh ExoClick.
+                </p>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="exo-verify-name">Meta name</Label>
+                <Input
+                  id="exo-verify-name"
+                  value={exoVerifyName}
+                  onChange={(e) => setExoVerifyName(e.target.value)}
+                  placeholder="6a97888e-site-verification"
+                  className="font-mono text-xs"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="exo-verify-content">Meta content</Label>
+                <Input
+                  id="exo-verify-content"
+                  value={exoVerifyContent}
+                  onChange={(e) => setExoVerifyContent(e.target.value)}
+                  placeholder="43a57c2a66813e0aa9e0373169179d37"
+                  className="font-mono text-xs"
+                />
+              </div>
+              {exoVerifyName.trim() && exoVerifyContent.trim() && (
+                <code className="text-xs text-primary break-all block">
+                  {`<meta name="${exoVerifyName.trim()}" content="${exoVerifyContent.trim()}" />`}
+                </code>
+              )}
+            </div>
             <div className="space-y-1.5">
               <Label>Album — ads trên lưới ảnh</Label>
               <Textarea

@@ -1,14 +1,22 @@
 /**
- * SeoTracking — Injects GTM snippet and GSC verification meta from seo_settings.
+ * SeoTracking — Injects GTM, GSC, and ExoClick verification meta.
  * Rendered once in App.tsx at root level.
  */
 import { useEffect } from "react";
 import { Helmet } from "react-helmet-async";
 import { trpc } from "@/lib/trpc";
 
+function sanitizeMetaToken(value: string): string {
+  return value.trim().replace(/[^\w.-]/g, "");
+}
+
 export default function SeoTracking() {
   const { data: settings } = trpc.seo.getSettings.useQuery(undefined, {
     staleTime: 5 * 60 * 1000, // 5 min cache
+    retry: false,
+  });
+  const { data: siteSettings } = trpc.cms.getPublicSettings.useQuery(undefined, {
+    staleTime: 5 * 60 * 1000,
     retry: false,
   });
 
@@ -37,12 +45,16 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
     }
   }, [settings?.gtmContainerId]);
 
-  // GSC verification meta via react-helmet-async
-  if (!settings?.gscVerificationMeta) return null;
+  const gsc = settings?.gscVerificationMeta?.trim();
+  const exoName = sanitizeMetaToken(siteSettings?.["exoclick_verification_name"] || "");
+  const exoContent = sanitizeMetaToken(siteSettings?.["exoclick_verification_content"] || "");
+
+  if (!gsc && !(exoName && exoContent)) return null;
 
   return (
     <Helmet>
-      <meta name="google-site-verification" content={settings.gscVerificationMeta} />
+      {gsc ? <meta name="google-site-verification" content={gsc} /> : null}
+      {exoName && exoContent ? <meta name={exoName} content={exoContent} /> : null}
     </Helmet>
   );
 }

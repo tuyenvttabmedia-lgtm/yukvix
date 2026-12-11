@@ -121,6 +121,13 @@ export const cmsRouter = router({
       for (const [key, value] of Object.entries(input.settings)) {
         await upsertSetting(key, value);
       }
+      if (
+        "exoclick_verification_name" in input.settings ||
+        "exoclick_verification_content" in input.settings
+      ) {
+        const { invalidateSeoSettingsCache } = await import("../_core/vite.js");
+        invalidateSeoSettingsCache();
+      }
       return { success: true };
     }),
 
