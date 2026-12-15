@@ -339,6 +339,22 @@ export async function recoverDeadWorkersOnStartup(): Promise<void> {
 }
 
 export async function dispatch(options: DispatchOptions = {}): Promise<DispatchResult> {
+  // Cron hits the public HTTP process (:3000) which is MemoryMax-capped for web
+  // traffic. Heavy ZIP download/extract must only run in WORKER_MODE=import.
+  const { isHttpOnlyProcess } = await import("../_core/worker-mode");
+  if (isHttpOnlyProcess()) {
+    console.warn(
+      "[ImportScheduler] Refusing ZIP dispatch on HTTP process — use import worker (:3001) or IMPORT_SCHEDULED_ONLY=false"
+    );
+    return {
+      started: [],
+      skipped: [],
+      reason: "http-worker-mode",
+      message:
+        "ZIP import runs only in WORKER_MODE=import (cron should call :3001/api/scheduled/process-import-queue)",
+    };
+  }
+
   const db = await getDb();
   if (!db) {
     return { started: [], skipped: [], reason: "no_db" };

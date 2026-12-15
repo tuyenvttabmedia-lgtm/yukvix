@@ -259,12 +259,17 @@ async function startImportWorker(): Promise<void> {
   app.get("/api/import/keepalive", (_req, res) => {
     res.json({ ok: true, worker: "import", ts: Date.now() });
   });
+  // Cron must hit the import worker (not :3000 HTTP) when IMPORT_SCHEDULED_ONLY=true.
+  app.post("/api/scheduled/process-import-queue", processImportQueueHandler);
 
   const port = parseInt(process.env.IMPORT_WORKER_PORT || "3001", 10);
   const host = listenHost();
   const onListen = async () => {
     const addr = host ?? "127.0.0.1";
     console.log(`[ImportWorker] health http://${addr}:${port}/api/health`);
+    console.log(
+      `[ImportWorker] schedule POST http://${addr}:${port}/api/scheduled/process-import-queue`
+    );
     try {
       await refreshWasabiConfig();
       console.log("[Wasabi] Config loaded from DB");

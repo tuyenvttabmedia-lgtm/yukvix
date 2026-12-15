@@ -370,6 +370,29 @@ export async function processImportQueueHandler(req: Request, res: Response): Pr
 
 
 
+  if (result.reason === "http-worker-mode") {
+    await appendSchedulerRun({
+      schedulerName: SCHEDULER_NAME,
+      configuredHourUtc: config.cronHourUtc,
+      configuredHourLocal: config.localHour,
+      shouldRun: true,
+      reason: result.message || "HTTP process cannot run ZIP import",
+      waitingJobs,
+      pickedJobs: [],
+      durationMs,
+      result: "misconfigured-http-worker",
+      triggeredBy,
+      manual: isManualRun,
+    });
+    res.status(503).json({
+      error: "ZIP import must be dispatched on the import worker",
+      reason: result.reason,
+      message: result.message,
+      hint: "POST http://127.0.0.1:3001/api/scheduled/process-import-queue",
+    });
+    return;
+  }
+
   if (result.reason === "no_db") {
 
     await appendSchedulerRun({
