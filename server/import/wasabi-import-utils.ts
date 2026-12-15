@@ -28,11 +28,16 @@ export async function downloadFromWasabi(key: string, destPath: string): Promise
   const response = await s3.send(cmd);
   if (!response.Body) throw new Error(`Empty response body for key: ${key}`);
 
-  const chunks: Buffer[] = [];
-  for await (const chunk of response.Body as AsyncIterable<Uint8Array>) {
-    chunks.push(Buffer.from(chunk));
-  }
-  await fs.writeFile(destPath, Buffer.concat(chunks));
+  // Stream to disk — never buffer the whole archive in RAM (1GB+ ZIPs OOMed at 2G cgroup).
+  await fs.mkdir(path.dirname(destPath), { recursive: true });
+  const body = response.Body as NodeJS.ReadableStream;
+  await new Promise<void>((resolve, reject) => {
+    const out = createWriteStream(destPath);
+    body.on("error", reject);
+    out.on("error", reject);
+    out.on("finish", resolve);
+    body.pipe(out);
+  });
 }
 
 export async function moveWasabiObject(sourceKey: string, destKey: string): Promise<void> {
