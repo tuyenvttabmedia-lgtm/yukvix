@@ -91,6 +91,7 @@ const KNOWN_EXACT = new Set([
   "/info",
   "/contact",
   "/dmca",
+  "/2257",
   "/privacy",
   "/terms",
   "/bookmarks",

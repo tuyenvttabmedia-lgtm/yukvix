@@ -40,9 +40,14 @@ export default function Footer() {
     { label: t("footer.dmca"), url: "/dmca" },
   ];
 
-  const legalLinks = footerItems.length > 0
+  const baseLegalLinks = footerItems.length > 0
     ? footerItems.map((i) => ({ label: i.label, url: i.url }))
     : defaultLinks;
+
+  // Always show 18 U.S.C. 2257 (ad-network requirement), even with a custom CMS footer menu.
+  const legalLinks = baseLegalLinks.some((l) => l.url === "/2257")
+    ? baseLegalLinks
+    : [...baseLegalLinks, { label: t("footer.compliance2257", "18 U.S.C. 2257"), url: "/2257" }];
 
   const categoryLinks = (categories ?? []).filter(
     (c) => ((c as { albumCount?: number }).albumCount ?? 1) > 0
@@ -163,6 +168,20 @@ export default function Footer() {
           <p className="text-xs text-muted-foreground">{footerText}</p>
           <p className="text-xs text-muted-foreground">{t("footer.tagline")}</p>
         </div>
+
+        <p className="mt-4 text-[11px] leading-relaxed text-muted-foreground/80 text-center sm:text-left">
+          <strong className="font-semibold text-muted-foreground">
+            {t("footer.compliance2257Title", "18 U.S.C. 2257 Compliance Statement")}:
+          </strong>{" "}
+          {t(
+            "footer.compliance2257Text",
+            "All models appearing on this website were 18 years of age or older at the time of depiction. Records required by 18 U.S.C. § 2257 are held by the respective content producers."
+          )}{" "}
+          <Link href="/2257" className="underline hover:text-foreground transition-colors">
+            {t("footer.compliance2257Link", "Read the full statement")}
+          </Link>
+          .
+        </p>
       </div>
     </footer>
   );

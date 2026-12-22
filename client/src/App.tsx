@@ -35,6 +35,7 @@ const AboutPage = lazy(() => import("./pages/AboutPage"));
 const InfoPage = lazy(() => import("./pages/InfoPage"));
 const ContactPage = lazy(() => import("./pages/ContactPage"));
 const DmcaPage = lazy(() => import("./pages/DmcaPage"));
+const Compliance2257Page = lazy(() => import("./pages/Compliance2257Page"));
 
 // ─── Auth pages (lazy — standalone, rarely visited) ──────────────────────────
 const LoginPage = lazy(() => import("./pages/LoginPage"));
@@ -187,6 +188,9 @@ function Router() {
         </Route>
         <Route path="/dmca">
           {() => <PublicLayout><DmcaPage /></PublicLayout>}
+        </Route>
+        <Route path="/2257">
+          {() => <PublicLayout><Compliance2257Page /></PublicLayout>}
         </Route>
 
         {/* Admin pages (no public footer) */}

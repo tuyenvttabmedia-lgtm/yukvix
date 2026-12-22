@@ -139,6 +139,13 @@ export const STATIC_ROUTE_META: Record<
     description: "DMCA takedown policy and copyright information for Yukvix.",
     ogType: "website",
   },
+  "/2257": {
+    path: "/2257",
+    title: "18 U.S.C. 2257 Compliance Statement — Yukvix",
+    description:
+      "18 U.S.C. § 2257 and 2257A record-keeping compliance statement for Yukvix. All models depicted are 18 years of age or older.",
+    ogType: "website",
+  },
   "/info": {
     path: "/info",
     title: "Info — Yukvix",

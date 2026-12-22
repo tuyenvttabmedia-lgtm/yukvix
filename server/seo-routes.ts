@@ -297,6 +297,7 @@ Sitemap: ${base}/sitemap-categories.xml
       { url: "/terms",    priority: "0.3", changefreq: "yearly",  lastmod: now },
       { url: "/contact",  priority: "0.4", changefreq: "monthly", lastmod: now },
       { url: "/dmca",     priority: "0.3", changefreq: "yearly",  lastmod: now },
+      { url: "/2257",     priority: "0.3", changefreq: "yearly",  lastmod: now },
     ];
     const entries = pages
       .map((p) => urlEntry(`${base}${p.url}`, p.lastmod, p.changefreq, p.priority))
