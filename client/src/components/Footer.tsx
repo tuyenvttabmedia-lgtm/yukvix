@@ -175,7 +175,7 @@ export default function Footer() {
           </strong>{" "}
           {t(
             "footer.compliance2257Text",
-            "All models appearing on this website were 18 years of age or older at the time of depiction. Records required by 18 U.S.C. § 2257 are held by the respective content producers."
+            "Yukvix curates images collected from third-party and public sources and is not the producer of any content. We do not knowingly host content depicting anyone under 18 and remove any reported content promptly. All images belong to their respective owners."
           )}{" "}
           <Link href="/2257" className="underline hover:text-foreground transition-colors">
             {t("footer.compliance2257Link", "Read the full statement")}
