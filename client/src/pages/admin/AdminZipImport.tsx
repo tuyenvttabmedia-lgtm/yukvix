@@ -19,6 +19,7 @@ import AdminLayout from "./AdminLayout";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import { uploadArchiveMultipart, uploadArchivePut } from "@/lib/archive-upload";
+import { IMPORT_MAX_UPLOAD_BYTES, IMPORT_MAX_UPLOAD_GB } from "@shared/import-limits";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -217,6 +218,12 @@ function UploadStep({
       toast.error("Lỗi định dạng", { description: "Chỉ hỗ trợ file .zip" });
       return;
     }
+    if (f.size > IMPORT_MAX_UPLOAD_BYTES) {
+      toast.error("File quá lớn", {
+        description: `${f.name} vượt quá ${IMPORT_MAX_UPLOAD_GB}GB/file`,
+      });
+      return;
+    }
     setFile(f);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -282,7 +289,7 @@ function UploadStep({
         <p className="text-lg font-medium text-foreground mb-1">
           {dragging ? "Thả file vào đây" : "Kéo thả hoặc click để chọn file"}
         </p>
-        <p className="text-sm text-muted-foreground">Chỉ hỗ trợ .zip — tối đa 4GB</p>
+        <p className="text-sm text-muted-foreground">Chỉ hỗ trợ .zip — tối đa {IMPORT_MAX_UPLOAD_GB}GB</p>
       </div>
 
       {file && (
@@ -1079,9 +1086,14 @@ function BatchUpload() {
 
   const addFiles = useCallback((incoming: FileList | File[]) => {
     const arr = Array.from(incoming);
-    const valid = arr.filter((f) => /\.zip$/i.test(f.name));
-    if (valid.length < arr.length)
-      toast.warning(`${arr.length - valid.length} file không hợp lệ (chỉ .zip)`);
+    const zipFiles = arr.filter((f) => /\.zip$/i.test(f.name));
+    const valid = zipFiles.filter((f) => f.size <= IMPORT_MAX_UPLOAD_BYTES);
+    if (zipFiles.length < arr.length)
+      toast.warning(`${arr.length - zipFiles.length} file không hợp lệ (chỉ .zip)`);
+    if (valid.length < zipFiles.length)
+      toast.warning(
+        `${zipFiles.length - valid.length} file vượt quá ${IMPORT_MAX_UPLOAD_GB}GB/file`
+      );
     setFiles((prev) => [
       ...prev,
       ...valid.map((f) => ({
@@ -1350,7 +1362,7 @@ function BatchUpload() {
         />
         <FolderUp className="w-10 h-10 mx-auto mb-3 text-muted-foreground" />
         <p className="text-sm font-medium">Kéo thả hoặc click để chọn nhiều file</p>
-        <p className="text-xs text-muted-foreground mt-1">Chỉ hỗ trợ .zip — tối đa 20 file, 4GB/file</p>
+        <p className="text-xs text-muted-foreground mt-1">Chỉ hỗ trợ .zip — tối đa 20 file, {IMPORT_MAX_UPLOAD_GB}GB/file</p>
       </div>
 
       {/* File list */}

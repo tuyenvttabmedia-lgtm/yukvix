@@ -43,6 +43,7 @@ import {
   ARCHIVE_PART_SIZE_BYTES,
   shouldUseMultipartUpload,
 } from "../import/archive-upload";
+import { IMPORT_MAX_UPLOAD_BYTES } from "../../shared/import-limits";
 
 // ─── Admin guard ─────────────────────────────────────────────────────────────
 
@@ -87,7 +88,7 @@ export const zipImportRouter = router({
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB not available" });
 
       const MAX_UPLOAD_SIZE = parseInt(
-        process.env.IMPORT_MAX_UPLOAD_SIZE_BYTES || String(4 * 1024 * 1024 * 1024)
+        process.env.IMPORT_MAX_UPLOAD_SIZE_BYTES || String(IMPORT_MAX_UPLOAD_BYTES)
       );
       const MAX_PENDING = parseInt(process.env.IMPORT_MAX_PENDING_JOBS || "5");
 
@@ -950,7 +951,7 @@ export const zipImportRouter = router({
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB not available" });
 
       const MAX_UPLOAD_SIZE = parseInt(
-        process.env.IMPORT_MAX_UPLOAD_SIZE_BYTES || String(4 * 1024 * 1024 * 1024)
+        process.env.IMPORT_MAX_UPLOAD_SIZE_BYTES || String(IMPORT_MAX_UPLOAD_BYTES)
       );
       const MAX_PENDING = parseInt(process.env.IMPORT_MAX_PENDING_JOBS || "100");
 

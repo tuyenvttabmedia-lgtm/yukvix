@@ -1,5 +1,6 @@
 import { validateArchive, extractArchive } from "../../services/archive-validator";
 import { BasePipelineStep, type StepContext, type StepResult } from "../pipeline-step";
+import { IMPORT_MAX_UPLOAD_BYTES } from "../../../shared/import-limits";
 
 export class ExtractStep extends BasePipelineStep {
   readonly name = "extracting" as const;
@@ -10,7 +11,7 @@ export class ExtractStep extends BasePipelineStep {
     await ctx.log("Validating archive...");
     const validation = await validateArchive(ctx.localArchivePath, {
       maxUploadSize: parseInt(
-        process.env.IMPORT_MAX_UPLOAD_SIZE_BYTES || String(4 * 1024 * 1024 * 1024)
+        process.env.IMPORT_MAX_UPLOAD_SIZE_BYTES || String(IMPORT_MAX_UPLOAD_BYTES)
       ),
       maxExtractedSize: parseInt(
         process.env.IMPORT_MAX_EXTRACTED_SIZE_BYTES || String(20 * 1024 * 1024 * 1024)
